@@ -11,28 +11,29 @@ import { useSceneUI } from "@/components/ui/useSceneUI";
 gsap.registerPlugin(ScrollTrigger);
 
 const LEFT_LINES = [
-  "I'M A SOFTWARE DEVELOPER WORKING",
-  "ACROSS FULLSTACK WEB AND MOBILE",
-  "DELIVERY. IN A TEAM I FOCUS ON",
-  "FRONTEND ARCHITECTURE — DESIGN",
-  "SYSTEMS, COMPLEX INTERACTION,",
-  "ACCESSIBILITY, AND PERFORMANCE.",
+  "I'M HAYICAN, A SOFTWARE DEVELOPER",
+  "BUILDING FULLSTACK WEB AND MOBILE",
+  "PRODUCTS FROM SCRATCH. IN TEAM",
+  "PROJECTS, I STEP IN AS THE FRONTEND",
+  "DEVELOPER — TURNING COMPLEX IDEAS",
+  "INTO FAST, SHARP INTERFACES.",
 ];
 
 const RIGHT_LINES = [
-  "I CAN OWN THE BACKEND, DATA",
-  "MODEL, AND RELEASE PIPELINE",
-  "WHEN A PROJECT NEEDS END-TO-END",
-  "EXECUTION. I CARE ABOUT CLEAR",
-  "CODE BOUNDARIES AND SOFTWARE",
-  "THAT HOLDS UP UNDER REAL USAGE.",
+  "I FOCUS ON INTERACTIVE UI, SMOOTH",
+  "MOTION, AND CLEAN ARCHITECTURE THAT",
+  "STAYS FAST UNDER REAL TRAFFIC.",
+  "FROM INTERFACE DESIGN TO BACKEND",
+  "LOGIC AND LAUNCH, I SHIP SOFTWARE",
+  "BUILT TO HOLD UP IN PRODUCTION.",
 ];
 
 const STATEMENT_LEFT = LEFT_LINES.join(" ");
 const STATEMENT_RIGHT = RIGHT_LINES.join(" ");
 
 const DESKTOP_BREAKPOINT = 1024;
-const LINE_NY_STEP = 0.175;
+// ~35px center-to-center at 900px viewport height around ny = 0
+const LINE_NY_STEP = 0.084;
 const NY_LIMIT = 1.35;
 
 // Vertical meridians bowing outward from center (viewBox 1440x900)
@@ -51,7 +52,7 @@ function applySphericalBeat(
 ) {
   const count = elements.length;
   const halfSpan = ((count - 1) / 2) * LINE_NY_STEP;
-  const groupNy = -1.85 + clamp(beatProgress, 0, 1) * 3.7;
+  const groupNy = -1.6 + clamp(beatProgress, 0, 1) * 3.2;
 
   for (let i = 0; i < count; i++) {
     const el = elements[i];
@@ -329,7 +330,7 @@ export function AboutSection() {
               id="about-heading"
               className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
             >
-              What I Build
+              ABOUT
             </h2>
           </div>
 
@@ -343,7 +344,7 @@ export function AboutSection() {
             {LEFT_LINES.map((line) => (
               <span
                 key={line}
-                className="about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.28vw,1.5rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+                className="about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
               >
                 {line}
               </span>
@@ -360,7 +361,7 @@ export function AboutSection() {
             {RIGHT_LINES.map((line) => (
               <span
                 key={line}
-                className="about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.28vw,1.5rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+                className="about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
               >
                 {line}
               </span>
@@ -395,7 +396,7 @@ export function AboutSection() {
             id="about-heading"
             className="font-display text-[clamp(2rem,6vw,3rem)] font-bold leading-[1.04] tracking-[-0.03em] uppercase text-[var(--text-primary)]"
           >
-            What I Build
+            ABOUT
           </h2>
 
           <div className="space-y-8">
