@@ -422,8 +422,8 @@ function createLogoTileTexture(id: string): THREE.CanvasTexture {
   return texture;
 }
 
-const MIN_RADIUS = 1.35;
-const MAX_RADIUS = 2.1;
+const MIN_RADIUS = 1.0;
+const MAX_RADIUS = 2.0;
 const MIN_Y = -1.15;
 const MAX_Y = 1.15;
 const GOLDEN_ANGLE = 2.39996323; // ~137.5 deg for zero clumping along funnel height
@@ -434,7 +434,6 @@ export function StackVortex3D() {
   const groupRef = useRef<THREE.Group>(null);
   const itemGroupRefs = useRef<(THREE.Group | null)[]>([]);
   const tileMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
-  const borderMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
 
   const progressRef = useRef(0);
   const idleAngleRef = useRef(0);
@@ -500,9 +499,11 @@ export function StackVortex3D() {
       return;
     }
 
-    // Complete stop on hover (1.0 -> 0.0), smooth resume on mouse leave
-    const targetSpeedMult = hoveredIndexRef.current !== null ? 0.0 : 1.0;
-    speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 7.5, dt);
+    // Full stop on logo hover (0.0), proximity slowdown near vortex (0.25), normal drift (1.0)
+    const dist = Math.hypot(sceneMotion.pointerX, sceneMotion.pointerY);
+    const targetSpeedMult =
+      hoveredIndexRef.current !== null ? 0.0 : dist < 0.65 ? 0.25 : 1.0;
+    speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 4.5, dt);
     idleAngleRef.current += dt * 0.18 * speedMultRef.current;
 
     // Subtle funnel tilt toward pointer
@@ -516,14 +517,13 @@ export function StackVortex3D() {
     for (let i = 0; i < slots.length; i++) {
       const itemGroup = itemGroupRefs.current[i];
       const tileMat = tileMatRefs.current[i];
-      const borderMat = borderMatRefs.current[i];
-      if (!itemGroup || !tileMat || !borderMat) continue;
+      if (!itemGroup || !tileMat) continue;
 
       const slot = slots[i];
       const isHovered = hoveredIndexRef.current === i;
       const theta = slot.baseAngle + idleAngleRef.current + scrollAngle;
 
-      // Radius grows inward->outward up to slot.radius (strictly <= 2.10)
+      // Radius grows inward->outward up to slot.radius (strictly 1.0..2.0)
       const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased);
       const x = Math.cos(theta) * r;
       const z = Math.sin(theta) * r;
@@ -538,7 +538,7 @@ export function StackVortex3D() {
       itemGroup.rotation.z = 0.04;
 
       const depthFactor = THREE.MathUtils.clamp((z + MAX_RADIUS) / (MAX_RADIUS * 2), 0.45, 1.0);
-      const targetHoverScale = isHovered ? 1.12 : 1.0;
+      const targetHoverScale = isHovered ? 1.1 : 1.0;
       hoverScalesRef.current[i] = THREE.MathUtils.damp(
         hoverScalesRef.current[i],
         targetHoverScale,
@@ -550,7 +550,6 @@ export function StackVortex3D() {
       itemGroup.scale.set(finalScale, finalScale, 1);
 
       tileMat.opacity = eased * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
-      borderMat.opacity = THREE.MathUtils.damp(borderMat.opacity, isHovered ? 0.48 : 0.0, 9.0, dt);
     }
   });
 
@@ -565,21 +564,6 @@ export function StackVortex3D() {
             itemGroupRefs.current[idx] = el;
           }}
         >
-          {/* Subtle bright-glass hover border (neutral #F7FAFC, no neon lime) */}
-          <mesh position={[0, 0, -0.008]}>
-            <planeGeometry args={[TILE_SIZE + 0.04, TILE_SIZE + 0.04]} />
-            <meshBasicMaterial
-              ref={(el) => {
-                borderMatRefs.current[idx] = el;
-              }}
-              color="#F7FAFC"
-              transparent
-              opacity={0}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-
           {/* Authentic original-color brand logo tile */}
           <mesh
             onPointerOver={(e) => {
