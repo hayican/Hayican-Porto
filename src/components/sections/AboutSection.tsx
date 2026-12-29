@@ -88,6 +88,8 @@ export function AboutSection() {
   const leftStatementRef = useRef<HTMLDivElement>(null);
   const rightStatementRef = useRef<HTMLDivElement>(null);
   const resumeCtaRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef({ x: -9999, y: -9999 });
 
   const [isDesktop, setIsDesktop] = useState(false);
   const [selectedStackId, setSelectedStackId] = useState<string>(
@@ -280,6 +282,39 @@ export function AboutSection() {
   const selectedMobileStack =
     stackItems.find((item) => item.id === selectedStackId) ?? stackItems[0];
 
+  useEffect(() => {
+    if (!enableChoreography || !aboutVortexActive) return;
+
+    const positionTooltip = (clientX: number, clientY: number) => {
+      const el = tooltipRef.current;
+      if (!el) return;
+      const w = el.offsetWidth || 288;
+      const h = el.offsetHeight || 104;
+      const x =
+        clientX > window.innerWidth - 320
+          ? Math.max(12, clientX - 18 - w)
+          : clientX + 18;
+      const y =
+        clientY > window.innerHeight - 140
+          ? Math.max(12, clientY - 14 - h)
+          : clientY + 14;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+
+    if (pointerRef.current.x >= 0) {
+      positionTooltip(pointerRef.current.x, pointerRef.current.y);
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      pointerRef.current.x = e.clientX;
+      pointerRef.current.y = e.clientY;
+      positionTooltip(e.clientX, e.clientY);
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onPointerMove);
+  }, [enableChoreography, aboutVortexActive, hoveredStackId]);
+
   return (
     <section
       id="about"
@@ -391,56 +426,51 @@ export function AboutSection() {
 
           </div>
 
-          {/* Beat 4: Fixed z-40 Stack Hover Preview HUD (above z-30 ViewportEdgeBlur so text stays razor-sharp) */}
-          <div className="pointer-events-none fixed inset-x-0 bottom-8 z-40 flex flex-col items-center gap-4 px-5">
-            <div
-              aria-live="polite"
-              className={[
-                "w-full max-w-md text-center transition-[opacity,transform] duration-200 ease-[var(--ease-architectural)]",
-                aboutVortexActive || hoveredStack
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-2 opacity-0",
-              ].join(" ")}
-            >
-              {hoveredStack ? (
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] px-5 py-3.5 backdrop-blur-md">
-                  <div className="flex items-center justify-center gap-3">
-                    <span className="font-display text-base font-bold tracking-[-0.02em] uppercase text-[var(--text-primary)]">
-                      {hoveredStack.name}
-                    </span>
-                    <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
-                      {hoveredStack.category}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm leading-snug text-[var(--text-secondary)]">
-                    {hoveredStack.focus}
-                  </p>
+          {/* Cursor-following Stack Preview Tooltip (fixed z-40 above ViewportEdgeBlur) */}
+          <div
+            ref={tooltipRef}
+            role="status"
+            aria-live="polite"
+            className={[
+              "pointer-events-none fixed top-0 left-0 z-40 w-max max-w-xs rounded-xl border border-[var(--border-strong)] bg-[var(--bg-void)]/90 px-4 py-3 backdrop-blur-md transition-opacity duration-150 will-change-transform",
+              hoveredStack ? "opacity-100" : "opacity-0",
+            ].join(" ")}
+          >
+            {hoveredStack ? (
+              <>
+                <div className="flex items-center gap-2.5">
+                  <span className="font-display text-sm font-bold tracking-[-0.02em] uppercase text-[var(--text-primary)]">
+                    {hoveredStack.name}
+                  </span>
+                  <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-muted)]">
+                    {hoveredStack.category}
+                  </span>
                 </div>
-              ) : aboutVortexActive ? (
-                <p className="font-mono text-xs tracking-[0.16em] uppercase text-[var(--text-muted)]">
-                  Hover a logo to inspect
+                <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">
+                  {hoveredStack.focus}
                 </p>
-              ) : null}
-            </div>
-
-            {resumeHref ? (
-              <div
-                ref={resumeCtaRef}
-                className="pointer-events-auto flex justify-center will-change-transform"
-              >
-                <a
-                  href={resumeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download
-                  className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Download Resume</span>
-                </a>
-              </div>
+              </>
             ) : null}
           </div>
+
+          {/* Optional config-gated Resume CTA */}
+          {resumeHref ? (
+            <div
+              ref={resumeCtaRef}
+              className="pointer-events-none fixed inset-x-0 bottom-8 z-40 flex justify-center px-5 will-change-transform"
+            >
+              <a
+                href={resumeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                className="pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Download Resume</span>
+              </a>
+            </div>
+          ) : null}
         </>
       ) : (
         /* Mobile (< 1024px) & Reduced-Motion Editorial Fallback (no boxes) */
