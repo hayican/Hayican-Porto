@@ -6,51 +6,42 @@ import * as THREE from "three";
 import { stackItems } from "@/data/profile";
 import { getSceneUIState, sceneMotion, setSceneUIState } from "@/lib/sceneState";
 
-const FG = "#F7FAFC";
-const LIME = "#CBFF00";
-
 function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
   ctx.save();
   ctx.translate(128, 128);
-  ctx.strokeStyle = FG;
-  ctx.fillStyle = FG;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
   switch (id) {
     case "docker": {
-      // Container grid
+      const BLUE = "#2496ED";
+      ctx.fillStyle = BLUE;
       const boxes: [number, number][] = [
-        [-42, -32], [-18, -32], [6, -32],
-        [-42, -8], [-18, -8], [6, -8], [30, -8],
-        [-18, -56],
+        [-44, -30], [-20, -30], [4, -30],
+        [-44, -6], [-20, -6], [4, -6], [28, -6],
+        [-20, -54],
       ];
-      boxes.forEach(([x, y], i) => {
-        ctx.fillStyle = i === 7 ? LIME : FG;
-        ctx.fillRect(x, y, 18, 18);
-      });
-      // Whale hull
-      ctx.fillStyle = FG;
+      boxes.forEach(([x, y]) => ctx.fillRect(x, y, 18, 18));
+      // Whale silhouette
       ctx.beginPath();
-      ctx.moveTo(-64, 16);
-      ctx.lineTo(54, 16);
-      ctx.quadraticCurveTo(66, 16, 72, 2);
-      ctx.quadraticCurveTo(68, 42, 28, 52);
-      ctx.quadraticCurveTo(-24, 62, -56, 36);
-      ctx.quadraticCurveTo(-66, 28, -64, 16);
+      ctx.moveTo(-66, 18);
+      ctx.lineTo(54, 18);
+      ctx.quadraticCurveTo(66, 18, 72, 2);
+      ctx.quadraticCurveTo(68, 44, 28, 54);
+      ctx.quadraticCurveTo(-24, 64, -56, 38);
+      ctx.quadraticCurveTo(-68, 30, -66, 18);
       ctx.closePath();
       ctx.fill();
-      // Eye
-      ctx.fillStyle = "#0A1C29";
+      ctx.fillStyle = "#091824";
       ctx.beginPath();
-      ctx.arc(34, 30, 4.5, 0, Math.PI * 2);
+      ctx.arc(34, 32, 4.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
 
     case "laravel": {
-      // Isometric Laravel ribbon cube geometry
-      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#FF2D20";
+      ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.moveTo(-54, -48);
       ctx.lineTo(-26, -62);
@@ -64,7 +55,6 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.closePath();
       ctx.stroke();
 
-      ctx.strokeStyle = LIME;
       ctx.beginPath();
       ctx.moveTo(-54, -48);
       ctx.lineTo(-26, -34);
@@ -72,31 +62,29 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.moveTo(-26, -34);
       ctx.lineTo(-26, 28);
       ctx.lineTo(30, 0);
+      ctx.moveTo(2, 14);
+      ctx.lineTo(30, 28);
+      ctx.lineTo(58, 14);
+      ctx.moveTo(2, 70);
+      ctx.lineTo(2, 42);
       ctx.stroke();
       break;
     }
 
     case "expo": {
-      // Bold architectural Expo chevron
-      ctx.lineWidth = 14;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 15;
       ctx.beginPath();
       ctx.moveTo(-54, 48);
       ctx.quadraticCurveTo(-10, -48, 0, -56);
       ctx.quadraticCurveTo(10, -48, 54, 48);
       ctx.stroke();
-
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(-26, 42);
-      ctx.quadraticCurveTo(0, -10, 26, 42);
-      ctx.stroke();
       break;
     }
 
     case "svelte": {
-      // Interlocking Svelte S-ribbon
-      ctx.lineWidth = 12;
+      ctx.strokeStyle = "#FF3E00";
+      ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(32, -46);
       ctx.bezierCurveTo(6, -66, -42, -48, -38, -16);
@@ -104,8 +92,8 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.bezierCurveTo(40, 52, -8, 66, -34, 46);
       ctx.stroke();
 
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(-14, -22);
       ctx.bezierCurveTo(12, -16, 18, 12, -10, 24);
@@ -114,21 +102,20 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "node": {
-      // Node.js hexagon prism
-      ctx.lineWidth = 8;
+      ctx.fillStyle = "#5FA04E";
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI / 3) * i - Math.PI / 2;
-        const px = Math.cos(a) * 60;
-        const py = Math.sin(a) * 60;
+        const px = Math.cos(a) * 62;
+        const py = Math.sin(a) * 62;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
       ctx.closePath();
-      ctx.stroke();
+      ctx.fill();
 
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#091824";
+      ctx.lineWidth = 9;
       ctx.beginPath();
       ctx.moveTo(-22, 24);
       ctx.lineTo(-22, -24);
@@ -139,57 +126,57 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "typescript": {
-      // TypeScript rounded square badge mark
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#3178C6";
       ctx.beginPath();
-      ctx.roundRect(-54, -54, 108, 108, 16);
-      ctx.stroke();
+      ctx.roundRect(-58, -58, 116, 116, 16);
+      ctx.fill();
 
-      ctx.fillStyle = LIME;
-      ctx.fillRect(-38, -38, 76, 8);
-
-      ctx.fillStyle = FG;
-      ctx.font = "800 54px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 58px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("TS", 4, 16);
+      ctx.fillText("TS", 12, 20);
       break;
     }
 
     case "javascript": {
-      // JavaScript square badge mark
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#F7DF1E";
       ctx.beginPath();
-      ctx.roundRect(-54, -54, 108, 108, 10);
-      ctx.stroke();
-
-      ctx.fillStyle = LIME;
-      ctx.beginPath();
-      ctx.arc(-34, -34, 7, 0, Math.PI * 2);
+      ctx.roundRect(-58, -58, 116, 116, 10);
       ctx.fill();
 
-      ctx.fillStyle = FG;
-      ctx.font = "800 54px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "#111827";
+      ctx.font = "800 58px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("JS", 6, 16);
+      ctx.fillText("JS", 12, 20);
       break;
     }
 
     case "html": {
-      // HTML5 shield pentagon + inner 5 chevron
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#E34F26";
       ctx.beginPath();
-      ctx.moveTo(-52, -56);
-      ctx.lineTo(52, -56);
-      ctx.lineTo(42, 42);
-      ctx.lineTo(0, 60);
-      ctx.lineTo(-42, 42);
+      ctx.moveTo(-54, -58);
+      ctx.lineTo(54, -58);
+      ctx.lineTo(44, 44);
+      ctx.lineTo(0, 62);
+      ctx.lineTo(-44, 44);
       ctx.closePath();
-      ctx.stroke();
+      ctx.fill();
 
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 8;
+      // Lighter right half
+      ctx.fillStyle = "#EF652A";
+      ctx.beginPath();
+      ctx.moveTo(0, -50);
+      ctx.lineTo(45, -50);
+      ctx.lineTo(37, 38);
+      ctx.lineTo(0, 52);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp white 5
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.moveTo(28, -30);
       ctx.lineTo(-26, -30);
@@ -203,40 +190,45 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "php": {
-      // Classic PHP oval emblem
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#777BB4";
       ctx.beginPath();
-      ctx.ellipse(0, 0, 66, 40, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 72, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = 4;
       ctx.stroke();
 
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 56, 30, 0, -0.4, Math.PI + 0.4);
-      ctx.stroke();
-
-      ctx.fillStyle = FG;
-      ctx.font = "italic 800 42px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "italic 800 44px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("php", 0, 2);
+      ctx.fillText("php", 0, 3);
       break;
     }
 
     case "css": {
-      // CSS3 shield pentagon + inner 3 bands
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#1572B6";
       ctx.beginPath();
-      ctx.moveTo(-52, -56);
-      ctx.lineTo(52, -56);
-      ctx.lineTo(42, 42);
-      ctx.lineTo(0, 60);
-      ctx.lineTo(-42, 42);
+      ctx.moveTo(-54, -58);
+      ctx.lineTo(54, -58);
+      ctx.lineTo(44, 44);
+      ctx.lineTo(0, 62);
+      ctx.lineTo(-44, 44);
       ctx.closePath();
-      ctx.stroke();
+      ctx.fill();
 
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 8;
+      ctx.fillStyle = "#33A9DC";
+      ctx.beginPath();
+      ctx.moveTo(0, -50);
+      ctx.lineTo(45, -50);
+      ctx.lineTo(37, 38);
+      ctx.lineTo(0, 52);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp white 3
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.moveTo(-26, -30);
       ctx.lineTo(28, -30);
@@ -251,13 +243,13 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "rust": {
-      // Rust gear cog + R core
-      const teeth = 12;
-      ctx.lineWidth = 6;
+      const teeth = 14;
+      ctx.strokeStyle = "#DEA584";
+      ctx.lineWidth = 7;
       ctx.beginPath();
       for (let i = 0; i < teeth * 2; i++) {
         const a = (Math.PI * i) / teeth;
-        const r = i % 2 === 0 ? 60 : 48;
+        const r = i % 2 === 0 ? 62 : 50;
         const px = Math.cos(a) * r;
         const py = Math.sin(a) * r;
         if (i === 0) ctx.moveTo(px, py);
@@ -266,14 +258,14 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.closePath();
       ctx.stroke();
 
-      ctx.strokeStyle = LIME;
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.arc(0, 0, 37, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = FG;
-      ctx.font = "900 42px Georgia, serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 46px Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("R", 0, 3);
@@ -281,29 +273,28 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "blade": {
-      // Architectural twin diamond blades
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#FF2D20";
       ctx.beginPath();
-      ctx.moveTo(0, -60);
-      ctx.lineTo(44, 0);
-      ctx.lineTo(0, 60);
-      ctx.lineTo(-44, 0);
+      ctx.moveTo(0, -64);
+      ctx.lineTo(44, -6);
+      ctx.lineTo(0, 64);
+      ctx.lineTo(-44, -6);
       ctx.closePath();
-      ctx.stroke();
+      ctx.fill();
 
-      ctx.strokeStyle = LIME;
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.moveTo(0, -60);
-      ctx.lineTo(0, 60);
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(22, 0);
+      ctx.moveTo(0, -48);
+      ctx.lineTo(0, 48);
+      ctx.moveTo(-22, -6);
+      ctx.lineTo(22, -6);
       ctx.stroke();
       break;
     }
 
     case "threejs": {
-      // Iconic Three.js nested wireframe triangles
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 6;
       const tri = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) => {
         ctx.beginPath();
@@ -317,47 +308,39 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       tri(-48, -54, 5, -34, -34, 3);
       tri(5, -34, 58, -14, 19, 23);
       tri(-34, 3, 19, 23, -20, 60);
-
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 5;
-      tri(5, -34, 19, 23, -34, 3);
       break;
     }
 
     case "nextjs": {
-      // Next.js circular emblem with diagonal slash N
-      ctx.lineWidth = 7;
+      ctx.fillStyle = "#000000";
       ctx.beginPath();
-      ctx.arc(0, 0, 56, 0, Math.PI * 2);
+      ctx.arc(0, 0, 60, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 4;
       ctx.stroke();
 
-      ctx.lineWidth = 9;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(-22, 28);
-      ctx.lineTo(-22, -26);
-      ctx.lineTo(34, 42);
-      ctx.stroke();
-
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(22, -26);
-      ctx.lineTo(22, 10);
+      ctx.moveTo(-24, 28);
+      ctx.lineTo(-24, -28);
+      ctx.lineTo(34, 44);
+      ctx.moveTo(24, -28);
+      ctx.lineTo(24, 12);
       ctx.stroke();
       break;
     }
 
     case "tailwind": {
-      // Twin Tailwind wind waves
-      ctx.lineWidth = 10;
-      ctx.strokeStyle = LIME;
+      ctx.strokeStyle = "#06B6D4";
+      ctx.lineWidth = 13;
       ctx.beginPath();
-      ctx.moveTo(-42, -8);
-      ctx.bezierCurveTo(-30, -38, -2, -38, 10, -14);
-      ctx.bezierCurveTo(22, 10, 48, 8, 56, -18);
+      ctx.moveTo(-42, -10);
+      ctx.bezierCurveTo(-30, -40, -2, -40, 10, -16);
+      ctx.bezierCurveTo(22, 8, 48, 6, 56, -20);
       ctx.stroke();
 
-      ctx.strokeStyle = FG;
       ctx.beginPath();
       ctx.moveTo(-56, 22);
       ctx.bezierCurveTo(-44, -8, -16, -8, -4, 16);
@@ -367,34 +350,37 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "mysql": {
-      // Stylized MySQL leaping dolphin arc + database rim
-      ctx.lineWidth = 8;
+      // Blue leaping dolphin silhouette
+      ctx.strokeStyle = "#4479A1";
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(-50, 34);
-      ctx.bezierCurveTo(-42, -46, 26, -54, 48, -10);
-      ctx.bezierCurveTo(56, 6, 42, 24, 24, 20);
+      ctx.moveTo(-52, 34);
+      ctx.bezierCurveTo(-44, -48, 28, -56, 50, -10);
+      ctx.bezierCurveTo(58, 8, 42, 24, 24, 20);
       ctx.bezierCurveTo(8, 16, 4, -8, -14, -4);
-      ctx.bezierCurveTo(-28, 0, -28, 28, -50, 34);
+      ctx.bezierCurveTo(-28, 0, -30, 28, -52, 34);
       ctx.stroke();
 
-      ctx.fillStyle = LIME;
+      // Orange eye & database base arc
+      ctx.fillStyle = "#F29111";
       ctx.beginPath();
-      ctx.arc(28, -14, 5.5, 0, Math.PI * 2);
+      ctx.arc(28, -14, 6, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = LIME;
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#F29111";
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.moveTo(-44, 50);
-      ctx.quadraticCurveTo(0, 62, 46, 50);
+      ctx.moveTo(-46, 50);
+      ctx.quadraticCurveTo(0, 64, 48, 50);
       ctx.stroke();
       break;
     }
 
     default: {
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
       ctx.stroke();
       break;
     }
@@ -413,27 +399,17 @@ function createLogoTileTexture(id: string): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, size, size);
 
-    // Dark-navy glass rounded square tile (#0A1C29 -> #102C40)
+    // Crisp dark-glass rounded tile (#091824 / 85%)
     const pad = 10;
-    const radius = 36;
+    const radius = 38;
     ctx.beginPath();
     ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, radius);
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, "rgba(16, 44, 64, 0.94)");
-    grad.addColorStop(1, "rgba(10, 28, 41, 0.96)");
-    ctx.fillStyle = grad;
+    ctx.fillStyle = "rgba(9, 24, 36, 0.85)";
     ctx.fill();
 
-    // Clean hairline border
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.24)";
+    // Subtle neutral hairline border
+    ctx.strokeStyle = "rgba(247, 250, 252, 0.18)";
     ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Subtle inner top specular rim
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.08)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(pad + 6, pad + 6, size - (pad + 6) * 2, size - (pad + 6) * 2, radius - 5);
     ctx.stroke();
 
     drawBrandMark(ctx, id);
@@ -446,9 +422,12 @@ function createLogoTileTexture(id: string): THREE.CanvasTexture {
   return texture;
 }
 
-const ORBIT_RADIUS = 2.05;
-const TIER_Y = 0.58;
-const TILE_SIZE = 0.54;
+const MIN_RADIUS = 1.35;
+const MAX_RADIUS = 2.1;
+const MIN_Y = -1.15;
+const MAX_Y = 1.15;
+const GOLDEN_ANGLE = 2.39996323; // ~137.5 deg for zero clumping along funnel height
+const TILE_SIZE = 0.52;
 
 export function StackVortex3D() {
   const { size } = useThree();
@@ -463,22 +442,22 @@ export function StackVortex3D() {
   const hoveredIndexRef = useRef<number | null>(null);
   const hoverScalesRef = useRef<number[]>(stackItems.map(() => 1));
 
-  // Structured 2-tier orbital slots: 8 upper (0..7) + 8 lower offset by 22.5 deg (8..15)
-  const slots = useMemo(
-    () =>
-      stackItems.map((item, idx) => {
-        const isUpper = idx < 8;
-        const slotIdx = idx % 8;
-        const baseAngle = slotIdx * (Math.PI / 4) + (isUpper ? 0 : Math.PI / 8);
-        return {
-          id: item.id,
-          baseAngle,
-          tierY: isUpper ? TIER_Y : -TIER_Y,
-          phase: idx * 0.55,
-        };
-      }),
-    []
-  );
+  // Helical funnel slots: bottom (r=1.35, y=-1.15) -> top (r=2.10, y=+1.15)
+  const slots = useMemo(() => {
+    const count = stackItems.length;
+    return stackItems.map((item, idx) => {
+      const t = count > 1 ? idx / (count - 1) : 0.5;
+      return {
+        id: item.id,
+        t,
+        heightNorm: t * 2 - 1,
+        baseAngle: idx * GOLDEN_ANGLE,
+        radius: THREE.MathUtils.lerp(MIN_RADIUS, MAX_RADIUS, t),
+        baseY: THREE.MathUtils.lerp(MIN_Y, MAX_Y, t),
+        phase: idx * 0.65,
+      };
+    });
+  }, []);
 
   const textures = useMemo(() => {
     if (typeof document === "undefined") return [];
@@ -521,18 +500,17 @@ export function StackVortex3D() {
       return;
     }
 
-    // Smoothly slow down idle orbit when any logo is hovered
-    const targetSpeedMult = hoveredIndexRef.current !== null ? 0.12 : 1.0;
-    speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 6.0, dt);
-    idleAngleRef.current += dt * 0.26 * speedMultRef.current;
+    // Complete stop on hover (1.0 -> 0.0), smooth resume on mouse leave
+    const targetSpeedMult = hoveredIndexRef.current !== null ? 0.0 : 1.0;
+    speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 7.5, dt);
+    idleAngleRef.current += dt * 0.18 * speedMultRef.current;
 
-    // Subtle pointer tilt of orbital frame
-    group.rotation.y = THREE.MathUtils.damp(group.rotation.y, sceneMotion.pointerX * 0.14, 4, dt);
-    group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -sceneMotion.pointerY * 0.09, 4, dt);
+    // Subtle funnel tilt toward pointer
+    group.rotation.y = THREE.MathUtils.damp(group.rotation.y, sceneMotion.pointerX * 0.12, 4, dt);
+    group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -sceneMotion.pointerY * 0.08, 4, dt);
 
-    const scrollAngle = v * Math.PI * 1.1;
+    const scrollAngle = v * Math.PI * 0.75;
     const eased = 1 - Math.pow(1 - v, 3);
-    const radius = ORBIT_RADIUS * THREE.MathUtils.lerp(1.32, 1.0, eased);
     const elapsed = state.clock.elapsedTime;
 
     for (let i = 0; i < slots.length; i++) {
@@ -545,31 +523,34 @@ export function StackVortex3D() {
       const isHovered = hoveredIndexRef.current === i;
       const theta = slot.baseAngle + idleAngleRef.current + scrollAngle;
 
-      const x = Math.cos(theta) * radius;
-      const z = Math.sin(theta) * radius * 0.82 - 0.25;
-      const floatY = Math.sin(elapsed * 1.1 + slot.phase) * 0.035;
-      const hoverLift = isHovered ? 0.08 : 0;
-      const y = slot.tierY * eased + floatY + hoverLift;
+      // Radius grows inward->outward up to slot.radius (strictly <= 2.10)
+      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased);
+      const x = Math.cos(theta) * r;
+      const z = Math.sin(theta) * r;
+      const floatY = Math.sin(elapsed * 0.9 + slot.phase) * 0.03 * speedMultRef.current;
+      const y = slot.baseY * eased + floatY;
 
       itemGroup.position.set(x, y, z);
-      // Keep logos facing mostly toward camera with slight sculptural bank
-      itemGroup.rotation.y = -Math.cos(theta) * 0.22;
-      itemGroup.rotation.x = -slot.tierY * 0.08;
 
-      const depthFactor = THREE.MathUtils.clamp((z + 2.4) / 3.8, 0.55, 1.05);
-      const targetHoverScale = isHovered ? 1.18 : 1.0;
+      // Natural outward 3D orientation along radial normal (never billboard toward camera)
+      itemGroup.rotation.y = Math.atan2(x, z);
+      itemGroup.rotation.x = -slot.heightNorm * 0.08;
+      itemGroup.rotation.z = 0.04;
+
+      const depthFactor = THREE.MathUtils.clamp((z + MAX_RADIUS) / (MAX_RADIUS * 2), 0.45, 1.0);
+      const targetHoverScale = isHovered ? 1.12 : 1.0;
       hoverScalesRef.current[i] = THREE.MathUtils.damp(
         hoverScalesRef.current[i],
         targetHoverScale,
-        8.0,
+        8.5,
         dt
       );
 
-      const finalScale = eased * THREE.MathUtils.lerp(0.82, 1.0, depthFactor) * hoverScalesRef.current[i];
+      const finalScale = eased * THREE.MathUtils.lerp(0.84, 1.0, depthFactor) * hoverScalesRef.current[i];
       itemGroup.scale.set(finalScale, finalScale, 1);
 
-      tileMat.opacity = eased * (isHovered ? 1.0 : THREE.MathUtils.clamp(depthFactor * 0.94, 0.48, 0.96));
-      borderMat.opacity = THREE.MathUtils.damp(borderMat.opacity, isHovered ? 0.95 : 0.0, 9.0, dt);
+      tileMat.opacity = eased * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
+      borderMat.opacity = THREE.MathUtils.damp(borderMat.opacity, isHovered ? 0.48 : 0.0, 9.0, dt);
     }
   });
 
@@ -584,14 +565,14 @@ export function StackVortex3D() {
             itemGroupRefs.current[idx] = el;
           }}
         >
-          {/* #CBFF00 hover highlight border */}
+          {/* Subtle bright-glass hover border (neutral #F7FAFC, no neon lime) */}
           <mesh position={[0, 0, -0.008]}>
-            <planeGeometry args={[TILE_SIZE + 0.05, TILE_SIZE + 0.05]} />
+            <planeGeometry args={[TILE_SIZE + 0.04, TILE_SIZE + 0.04]} />
             <meshBasicMaterial
               ref={(el) => {
                 borderMatRefs.current[idx] = el;
               }}
-              color="#CBFF00"
+              color="#F7FAFC"
               transparent
               opacity={0}
               depthWrite={false}
@@ -599,7 +580,7 @@ export function StackVortex3D() {
             />
           </mesh>
 
-          {/* Logo-only dark-navy glass tile */}
+          {/* Authentic original-color brand logo tile */}
           <mesh
             onPointerOver={(e) => {
               e.stopPropagation();
