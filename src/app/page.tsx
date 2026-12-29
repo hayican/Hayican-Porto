@@ -7,7 +7,7 @@ import { ContactSection } from "@/components/sections/ContactSection";
 export default function HomePage() {
   return (
     <SmoothScrollProvider route="home">
-      <main className="relative z-10 overflow-x-clip">
+      <main className="pointer-events-none relative overflow-x-clip">
         <HeroSection />
         <AboutSection />
         <WorkSection />

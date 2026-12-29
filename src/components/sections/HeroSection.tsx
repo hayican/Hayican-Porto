@@ -6,7 +6,7 @@ export function HeroSection() {
     <section
       id="hero"
       aria-labelledby="hero-heading"
-      className="relative flex min-h-[100svh] flex-col justify-between bg-transparent px-[clamp(1.25rem,3vw,2.75rem)] pt-24 pb-24 sm:pt-28 sm:pb-28"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between bg-transparent px-[clamp(1.25rem,3vw,2.75rem)] pt-24 pb-24 sm:pt-28 sm:pb-28"
     >
       {/* Subtle bottom scrim keeps hero typography above 4.5:1 over bright 3D speculars */}
       <div
@@ -15,7 +15,7 @@ export function HeroSection() {
       />
 
       {/* Central viewport stays open for the 3D Refractive Liquid-Glass Sculpture */}
-      <div className="relative z-10 mx-auto mt-auto w-full max-w-7xl pt-[28vh] sm:pt-[34vh]">
+      <div className="pointer-events-auto relative z-10 mx-auto mt-auto w-full max-w-7xl pt-[28vh] sm:pt-[34vh]">
         <h1
           id="hero-heading"
           className="font-display text-[clamp(2.5rem,11.2vw,10.5rem)] font-extrabold leading-[0.9] tracking-[-0.04em] uppercase text-[var(--text-primary)] drop-shadow-[0_6px_28px_rgba(6,17,25,0.75)]"

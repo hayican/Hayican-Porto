@@ -288,15 +288,16 @@ export function AboutSection() {
       className={
         enableChoreography
           ? "pointer-events-none relative min-h-[420vh] scroll-mt-24 bg-transparent"
-          : "relative scroll-mt-24 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/95 px-[clamp(1.25rem,3vw,2.75rem)] py-24"
+          : "pointer-events-auto relative z-10 scroll-mt-24 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/95 px-[clamp(1.25rem,3vw,2.75rem)] py-24"
       }
     >
       {enableChoreography ? (
-        /* Desktop GSAP ScrollTrigger Sticky Stage around centered 3D H */
-        <div
-          className="pointer-events-none sticky top-0 flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden px-[clamp(1.25rem,3vw,2.75rem)] pt-16 pb-20"
-          style={{ perspective: "1100px" }}
-        >
+        <>
+          {/* Desktop GSAP ScrollTrigger Sticky Stage around centered 3D H */}
+          <div
+            className="pointer-events-none sticky top-0 flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden px-[clamp(1.25rem,3vw,2.75rem)] pt-16 pb-20"
+            style={{ perspective: "1100px" }}
+          >
           {/* Faint curved spherical/fisheye barrel grid */}
           <svg
             aria-hidden="true"
@@ -388,8 +389,10 @@ export function AboutSection() {
             ))}
           </div>
 
-          {/* Beat 4: Stack Hover Preview HUD + optional config-gated Resume CTA */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-8 z-20 flex flex-col items-center gap-4 px-5">
+          </div>
+
+          {/* Beat 4: Fixed z-40 Stack Hover Preview HUD (above z-30 ViewportEdgeBlur so text stays razor-sharp) */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-8 z-40 flex flex-col items-center gap-4 px-5">
             <div
               aria-live="polite"
               className={[
@@ -438,7 +441,7 @@ export function AboutSection() {
               </div>
             ) : null}
           </div>
-        </div>
+        </>
       ) : (
         /* Mobile (< 1024px) & Reduced-Motion Editorial Fallback (no boxes) */
         <div className="mx-auto max-w-3xl space-y-12 overflow-x-clip">
