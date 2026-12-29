@@ -41,7 +41,7 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative border-t border-[var(--border-subtle)] bg-[var(--bg-base)] px-[clamp(1.25rem,3vw,2.75rem)] pt-24 pb-28 sm:pt-32 sm:pb-32"
+      className="pointer-events-auto relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-base)] px-[clamp(1.25rem,3vw,2.75rem)] pt-24 pb-28 sm:pt-32 sm:pb-32"
     >
       <div className="mx-auto max-w-7xl space-y-16">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
