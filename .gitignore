@@ -1,0 +1,21 @@
+# Dependencies & build outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Local env
+.env
+.env*.local
+
+# Tooling & multi-agent scratch
+.superpowers/
+.worktrees/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
