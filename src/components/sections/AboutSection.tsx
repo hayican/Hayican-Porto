@@ -10,15 +10,73 @@ import { useSceneUI } from "@/components/ui/useSceneUI";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const STATEMENT_LEFT =
-  "I'M A SOFTWARE DEVELOPER WORKING ACROSS FULLSTACK WEB AND MOBILE DELIVERY. IN A TEAM I FOCUS ON FRONTEND ARCHITECTURE — DESIGN SYSTEMS, COMPLEX INTERACTION, ACCESSIBILITY, AND PERFORMANCE.";
+const LEFT_LINES = [
+  "I'M A SOFTWARE DEVELOPER WORKING",
+  "ACROSS FULLSTACK WEB AND MOBILE",
+  "DELIVERY. IN A TEAM I FOCUS ON",
+  "FRONTEND ARCHITECTURE — DESIGN",
+  "SYSTEMS, COMPLEX INTERACTION,",
+  "ACCESSIBILITY, AND PERFORMANCE.",
+];
 
-const STATEMENT_RIGHT =
-  "I CAN OWN THE BACKEND, DATA MODEL, AND RELEASE PIPELINE WHEN A PROJECT NEEDS END-TO-END EXECUTION. I CARE ABOUT CLEAR CODE BOUNDARIES AND SOFTWARE THAT HOLDS UP UNDER REAL USAGE.";
+const RIGHT_LINES = [
+  "I CAN OWN THE BACKEND, DATA",
+  "MODEL, AND RELEASE PIPELINE",
+  "WHEN A PROJECT NEEDS END-TO-END",
+  "EXECUTION. I CARE ABOUT CLEAR",
+  "CODE BOUNDARIES AND SOFTWARE",
+  "THAT HOLDS UP UNDER REAL USAGE.",
+];
 
-const LEFT_WORDS = STATEMENT_LEFT.split(" ");
-const RIGHT_WORDS = STATEMENT_RIGHT.split(" ");
+const STATEMENT_LEFT = LEFT_LINES.join(" ");
+const STATEMENT_RIGHT = RIGHT_LINES.join(" ");
+
 const DESKTOP_BREAKPOINT = 1024;
+const LINE_NY_STEP = 0.175;
+const NY_LIMIT = 1.35;
+
+// Vertical meridians bowing outward from center (viewBox 1440x900)
+const MERIDIAN_X = [120, 270, 420, 570, 720, 870, 1020, 1170, 1320];
+// Horizontal parallels bowing toward top/bottom poles
+const PARALLEL_Y = [90, 210, 330, 450, 570, 690, 810];
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+function applySphericalBeat(
+  elements: NodeListOf<HTMLElement>,
+  beatProgress: number,
+  sideSign: 1 | -1
+) {
+  const count = elements.length;
+  const halfSpan = ((count - 1) / 2) * LINE_NY_STEP;
+  const groupNy = -1.85 + clamp(beatProgress, 0, 1) * 3.7;
+
+  for (let i = 0; i < count; i++) {
+    const el = elements[i];
+    const ny = groupNy + (halfSpan - i * LINE_NY_STEP);
+    const absNy = Math.abs(ny);
+
+    if (absNy >= NY_LIMIT) {
+      el.style.opacity = "0";
+      continue;
+    }
+
+    const clampedNy = clamp(ny, -NY_LIMIT, NY_LIMIT);
+    const yVh = -Math.sin(clampedNy * 1.05) * 44;
+    const xVw = sideSign * (1 - Math.cos(clampedNy * 1.1)) * 7;
+    const rotateX = -clampedNy * 36;
+    const rotateY = sideSign * 14;
+    const zPx = -(clampedNy * clampedNy) * 140;
+    const scale = 1 - Math.min(clampedNy * clampedNy, 1.4) * 0.18;
+    const opacity =
+      absNy <= 0.95 ? 1 : Math.max(0, 1 - (absNy - 0.95) / (NY_LIMIT - 0.95));
+
+    el.style.opacity = opacity.toFixed(3);
+    el.style.transform = `translate3d(${xVw.toFixed(3)}vw, ${yVh.toFixed(3)}vh, ${zPx.toFixed(1)}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY}deg) scale(${scale.toFixed(3)})`;
+  }
+}
 
 export function AboutSection() {
   const { reducedMotion } = useSceneUI();
@@ -56,25 +114,21 @@ export function AboutSection() {
     if (!sectionEl || !titleEl || !leftEl || !rightEl) return;
 
     const ctx = gsap.context(() => {
-      const leftWords = leftEl.querySelectorAll(".about-word-left");
-      const rightWords = rightEl.querySelectorAll(".about-word-right");
+      const leftLines = leftEl.querySelectorAll<HTMLElement>(
+        ".about-line-left"
+      );
+      const rightLines = rightEl.querySelectorAll<HTMLElement>(
+        ".about-line-right"
+      );
 
       gsap.set(titleEl, { opacity: 0, y: 28 });
-      gsap.set(leftWords, {
-        x: "3vw",
-        y: "46vh",
-        opacity: 0,
-      });
-      gsap.set(rightWords, {
-        x: "-3vw",
-        y: "46vh",
-        opacity: 0,
-      });
+      applySphericalBeat(leftLines, 0, 1);
+      applySphericalBeat(rightLines, 0, -1);
       if (resumeCtaRef.current) {
         gsap.set(resumeCtaRef.current, { opacity: 0, y: 18 });
       }
 
-      const proxy = { spin: 0, vortex: 0 };
+      const proxy = { spin: 0, leftBeat: 0, rightBeat: 0, vortex: 0 };
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -131,74 +185,28 @@ export function AboutSection() {
         0.2
       );
 
-      // Beat 2 (0.18 -> 0.56): Left statement word-by-word staggered rise -> contour hold -> top sweep
+      // Beat 2 (0.16 -> 0.56): Left statement spherical barrel-warp scroll hugging left contour of 3D H
       tl.to(
-        leftWords,
+        proxy,
         {
-          x: "0vw",
-          y: "2vh",
-          opacity: 1,
-          duration: 0.08,
-          stagger: { amount: 0.1, from: "start" },
-          ease: "power2.out",
-        },
-        0.18
-      );
-      tl.to(
-        leftWords,
-        {
-          y: "-2vh",
-          duration: 0.08,
+          leftBeat: 1,
+          duration: 0.4,
           ease: "none",
+          onUpdate: () => applySphericalBeat(leftLines, proxy.leftBeat, 1),
         },
-        0.36
-      );
-      tl.to(
-        leftWords,
-        {
-          x: "3vw",
-          y: "-48vh",
-          opacity: 0,
-          duration: 0.07,
-          stagger: { amount: 0.08, from: "start" },
-          ease: "power2.in",
-        },
-        0.44
+        0.16
       );
 
-      // Beat 3 (0.46 -> 0.82): Right statement word-by-word staggered rise -> contour hold -> top sweep
+      // Beat 3 (0.44 -> 0.82): Right statement spherical barrel-warp scroll hugging right contour of 3D H
       tl.to(
-        rightWords,
+        proxy,
         {
-          x: "0vw",
-          y: "2vh",
-          opacity: 1,
-          duration: 0.08,
-          stagger: { amount: 0.1, from: "start" },
-          ease: "power2.out",
-        },
-        0.46
-      );
-      tl.to(
-        rightWords,
-        {
-          y: "-2vh",
-          duration: 0.07,
+          rightBeat: 1,
+          duration: 0.38,
           ease: "none",
+          onUpdate: () => applySphericalBeat(rightLines, proxy.rightBeat, -1),
         },
-        0.64
-      );
-      tl.to(
-        rightWords,
-        {
-          x: "-3vw",
-          y: "-48vh",
-          opacity: 0,
-          duration: 0.07,
-          stagger: { amount: 0.08, from: "start" },
-          ease: "power2.in",
-        },
-        0.71
+        0.44
       );
 
       // Beat 4 (0.74 -> 1.00): 3D Tech Stack Vortex spirals around the 3D H
@@ -264,7 +272,54 @@ export function AboutSection() {
     >
       {enableChoreography ? (
         /* Desktop GSAP ScrollTrigger Sticky Stage around centered 3D H */
-        <div className="sticky top-0 flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden px-[clamp(1.25rem,3vw,2.75rem)] pt-16 pb-20">
+        <div
+          className="sticky top-0 flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden px-[clamp(1.25rem,3vw,2.75rem)] pt-16 pb-20"
+          style={{ perspective: "1100px" }}
+        >
+          {/* Faint curved spherical/fisheye barrel grid */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          >
+            <defs>
+              <radialGradient id="about-grid-fade" cx="50%" cy="50%" r="54%">
+                <stop offset="0%" stopColor="white" stopOpacity="1" />
+                <stop offset="68%" stopColor="white" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="white" stopOpacity="0" />
+              </radialGradient>
+              <mask id="about-grid-mask">
+                <rect width="1440" height="900" fill="url(#about-grid-fade)" />
+              </mask>
+            </defs>
+            <g
+              mask="url(#about-grid-mask)"
+              fill="none"
+              stroke="rgba(247, 250, 252, 0.05)"
+              strokeWidth="1"
+            >
+              {MERIDIAN_X.map((x) => {
+                const offset = (x - 720) * 0.28;
+                return (
+                  <path
+                    key={`m-${x}`}
+                    d={`M ${x} 0 Q ${720 + (x - 720) + offset} 450 ${x} 900`}
+                  />
+                );
+              })}
+              {PARALLEL_Y.map((y) => {
+                const offset = (y - 450) * 0.24;
+                return (
+                  <path
+                    key={`p-${y}`}
+                    d={`M 0 ${y} Q 720 ${y + offset} 1440 ${y}`}
+                  />
+                );
+              })}
+            </g>
+          </svg>
+
           {/* Beat 1: Title above 3D H */}
           <div
             ref={titleRef}
@@ -278,38 +333,38 @@ export function AboutSection() {
             </h2>
           </div>
 
-          {/* Beat 2: Left editorial statement, word-by-word hugging left contour of 3D H */}
+          {/* Beat 2: Left editorial statement, spherical barrel-warp lines */}
           <div
             ref={leftStatementRef}
-            className="pointer-events-none absolute top-1/2 left-[clamp(1.5rem,3.5vw,3.5rem)] z-20 w-[min(35vw,34rem)] -translate-y-1/2 text-right"
+            aria-label={STATEMENT_LEFT}
+            className="pointer-events-none absolute top-1/2 left-[clamp(1.25rem,3vw,3.25rem)] z-20 w-[35vw]"
+            style={{ transformStyle: "preserve-3d" }}
           >
-            <p className="font-sans text-[clamp(1.125rem,1.75vw,1.65rem)] font-semibold leading-[1.14] tracking-[-0.015em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]">
-              {LEFT_WORDS.map((word, index) => (
-                <span
-                  key={`${word}-${index}`}
-                  className="about-word-left mr-[0.28em] inline-block will-change-transform last:mr-0"
-                >
-                  {word}
-                </span>
-              ))}
-            </p>
+            {LEFT_LINES.map((line) => (
+              <span
+                key={line}
+                className="about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.28vw,1.5rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+              >
+                {line}
+              </span>
+            ))}
           </div>
 
-          {/* Beat 3: Right editorial statement, word-by-word hugging right contour of 3D H */}
+          {/* Beat 3: Right editorial statement, spherical barrel-warp lines */}
           <div
             ref={rightStatementRef}
-            className="pointer-events-none absolute top-1/2 right-[clamp(1.5rem,3.5vw,3.5rem)] z-20 w-[min(35vw,34rem)] -translate-y-1/2 text-left"
+            aria-label={STATEMENT_RIGHT}
+            className="pointer-events-none absolute top-1/2 right-[clamp(1.25rem,3vw,3.25rem)] z-20 w-[35vw]"
+            style={{ transformStyle: "preserve-3d" }}
           >
-            <p className="font-sans text-[clamp(1.125rem,1.75vw,1.65rem)] font-semibold leading-[1.14] tracking-[-0.015em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]">
-              {RIGHT_WORDS.map((word, index) => (
-                <span
-                  key={`${word}-${index}`}
-                  className="about-word-right mr-[0.28em] inline-block will-change-transform last:mr-0"
-                >
-                  {word}
-                </span>
-              ))}
-            </p>
+            {RIGHT_LINES.map((line) => (
+              <span
+                key={line}
+                className="about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.28vw,1.5rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+              >
+                {line}
+              </span>
+            ))}
           </div>
 
           {/* Beat 4: Config-gated Resume CTA at bottom when resumeUrl is set */}
