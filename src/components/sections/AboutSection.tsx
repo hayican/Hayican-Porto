@@ -16,13 +16,9 @@ const STATEMENT_LEFT =
 const STATEMENT_RIGHT =
   "I CAN OWN THE BACKEND, DATA MODEL, AND RELEASE PIPELINE WHEN A PROJECT NEEDS END-TO-END EXECUTION. I CARE ABOUT CLEAR CODE BOUNDARIES AND SOFTWARE THAT HOLDS UP UNDER REAL USAGE.";
 
+const LEFT_WORDS = STATEMENT_LEFT.split(" ");
+const RIGHT_WORDS = STATEMENT_RIGHT.split(" ");
 const DESKTOP_BREAKPOINT = 1024;
-
-// Same 3-layer shadow structure lets GSAP interpolate chromatic edge warp without jumps.
-const SHADOW_EDGE =
-  "0 6px 28px rgba(6,17,25,0.85), -2px 0 0 rgba(203,255,0,0.48), 2px 0 0 rgba(95,209,223,0.48)";
-const SHADOW_CRISP =
-  "0 6px 28px rgba(6,17,25,0.85), 0px 0 0 rgba(203,255,0,0), 0px 0 0 rgba(95,209,223,0)";
 
 export function AboutSection() {
   const { reducedMotion } = useSceneUI();
@@ -32,7 +28,7 @@ export function AboutSection() {
   const titleRef = useRef<HTMLDivElement>(null);
   const leftStatementRef = useRef<HTMLDivElement>(null);
   const rightStatementRef = useRef<HTMLDivElement>(null);
-  const vortexLabelRef = useRef<HTMLDivElement>(null);
+  const resumeCtaRef = useRef<HTMLDivElement>(null);
 
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -57,30 +53,26 @@ export function AboutSection() {
     const titleEl = titleRef.current;
     const leftEl = leftStatementRef.current;
     const rightEl = rightStatementRef.current;
-    const vortexEl = vortexLabelRef.current;
-    if (!sectionEl || !titleEl || !leftEl || !rightEl || !vortexEl) return;
+    if (!sectionEl || !titleEl || !leftEl || !rightEl) return;
 
     const ctx = gsap.context(() => {
-      gsap.set(titleEl, { opacity: 0, y: 28, filter: "blur(8px)" });
-      gsap.set(leftEl, {
-        yPercent: -50,
-        x: "3.2vw",
-        y: "44vh",
-        scaleY: 1.12,
+      const leftWords = leftEl.querySelectorAll(".about-word-left");
+      const rightWords = rightEl.querySelectorAll(".about-word-right");
+
+      gsap.set(titleEl, { opacity: 0, y: 28 });
+      gsap.set(leftWords, {
+        x: "3vw",
+        y: "46vh",
         opacity: 0,
-        filter: "blur(10px)",
-        textShadow: SHADOW_EDGE,
       });
-      gsap.set(rightEl, {
-        yPercent: -50,
-        x: "-3.2vw",
-        y: "44vh",
-        scaleY: 1.12,
+      gsap.set(rightWords, {
+        x: "-3vw",
+        y: "46vh",
         opacity: 0,
-        filter: "blur(10px)",
-        textShadow: SHADOW_EDGE,
       });
-      gsap.set(vortexEl, { opacity: 0, y: 18, filter: "blur(6px)" });
+      if (resumeCtaRef.current) {
+        gsap.set(resumeCtaRef.current, { opacity: 0, y: 18 });
+      }
 
       const proxy = { spin: 0, vortex: 0 };
 
@@ -105,7 +97,7 @@ export function AboutSection() {
         },
       });
 
-      // Beat 1 (0.00 -> 0.30): 3D H spins 360 deg & shrinks; title rises, then blurs out top
+      // Beat 1 (0.00 -> 0.30): 3D H spins 360 deg & shrinks; title rises, then scrolls into top edge blur
       tl.to(
         proxy,
         {
@@ -123,7 +115,6 @@ export function AboutSection() {
         {
           opacity: 1,
           y: 0,
-          filter: "blur(0px)",
           duration: 0.12,
           ease: "power3.out",
         },
@@ -133,92 +124,81 @@ export function AboutSection() {
         titleEl,
         {
           opacity: 0,
-          y: "-14vh",
-          filter: "blur(10px)",
+          y: "-18vh",
           duration: 0.1,
           ease: "power2.in",
         },
         0.2
       );
 
-      // Beat 2 (0.18 -> 0.57): Left editorial statement hugs left contour of 3D H
+      // Beat 2 (0.18 -> 0.56): Left statement word-by-word staggered rise -> contour hold -> top sweep
       tl.to(
-        leftEl,
+        leftWords,
         {
           x: "0vw",
-          y: "4vh",
-          scaleY: 1,
+          y: "2vh",
           opacity: 1,
-          filter: "blur(0px)",
-          textShadow: SHADOW_CRISP,
-          duration: 0.15,
+          duration: 0.08,
+          stagger: { amount: 0.1, from: "start" },
           ease: "power2.out",
         },
         0.18
       );
       tl.to(
-        leftEl,
+        leftWords,
         {
-          x: "0vw",
-          y: "-4vh",
-          duration: 0.1,
+          y: "-2vh",
+          duration: 0.08,
           ease: "none",
         },
-        0.33
+        0.36
       );
       tl.to(
-        leftEl,
+        leftWords,
         {
-          x: "3.2vw",
-          y: "-44vh",
-          scaleY: 1.12,
+          x: "3vw",
+          y: "-48vh",
           opacity: 0,
-          filter: "blur(10px)",
-          textShadow: SHADOW_EDGE,
-          duration: 0.14,
+          duration: 0.07,
+          stagger: { amount: 0.08, from: "start" },
           ease: "power2.in",
         },
-        0.43
+        0.44
       );
 
-      // Beat 3 (0.46 -> 0.82): Right editorial statement hugs right contour of 3D H
+      // Beat 3 (0.46 -> 0.82): Right statement word-by-word staggered rise -> contour hold -> top sweep
       tl.to(
-        rightEl,
+        rightWords,
         {
           x: "0vw",
-          y: "4vh",
-          scaleY: 1,
+          y: "2vh",
           opacity: 1,
-          filter: "blur(0px)",
-          textShadow: SHADOW_CRISP,
-          duration: 0.14,
+          duration: 0.08,
+          stagger: { amount: 0.1, from: "start" },
           ease: "power2.out",
         },
         0.46
       );
       tl.to(
-        rightEl,
+        rightWords,
         {
-          x: "0vw",
-          y: "-4vh",
-          duration: 0.09,
+          y: "-2vh",
+          duration: 0.07,
           ease: "none",
         },
-        0.6
+        0.64
       );
       tl.to(
-        rightEl,
+        rightWords,
         {
-          x: "-3.2vw",
-          y: "-44vh",
-          scaleY: 1.12,
+          x: "-3vw",
+          y: "-48vh",
           opacity: 0,
-          filter: "blur(10px)",
-          textShadow: SHADOW_EDGE,
-          duration: 0.13,
+          duration: 0.07,
+          stagger: { amount: 0.08, from: "start" },
           ease: "power2.in",
         },
-        0.69
+        0.71
       );
 
       // Beat 4 (0.74 -> 1.00): 3D Tech Stack Vortex spirals around the 3D H
@@ -234,17 +214,18 @@ export function AboutSection() {
         },
         0.74
       );
-      tl.to(
-        vortexEl,
-        {
-          opacity: 1,
-          y: 0,
-          filter: "blur(0px)",
-          duration: 0.12,
-          ease: "power2.out",
-        },
-        0.78
-      );
+      if (resumeCtaRef.current) {
+        tl.to(
+          resumeCtaRef.current,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.12,
+            ease: "power2.out",
+          },
+          0.78
+        );
+      }
       tl.to(
         proxy,
         {
@@ -287,61 +268,56 @@ export function AboutSection() {
           {/* Beat 1: Title above 3D H */}
           <div
             ref={titleRef}
-            className="relative z-20 mx-auto max-w-3xl text-center will-change-[transform,opacity,filter]"
+            className="relative z-20 mx-auto max-w-3xl text-center will-change-transform"
           >
-            <p className="font-mono text-xs tracking-[0.16em] uppercase text-[var(--accent-lime)]">
-              /02 CAPABILITIES
-            </p>
             <h2
               id="about-heading"
-              className="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+              className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
             >
               What I Build
             </h2>
           </div>
 
-          {/* Beat 2: Left editorial statement, right-aligned hugging left contour of 3D H */}
+          {/* Beat 2: Left editorial statement, word-by-word hugging left contour of 3D H */}
           <div
             ref={leftStatementRef}
-            className="pointer-events-none absolute top-1/2 left-[clamp(1.5rem,3.5vw,3.5rem)] z-20 w-[min(35vw,34rem)] text-right will-change-[transform,opacity,filter]"
+            className="pointer-events-none absolute top-1/2 left-[clamp(1.5rem,3.5vw,3.5rem)] z-20 w-[min(35vw,34rem)] -translate-y-1/2 text-right"
           >
-            <p className="mb-3 font-mono text-xs tracking-[0.16em] uppercase text-[var(--accent-lime)]">
-              01 / FRONTEND &amp; PRODUCT
-            </p>
-            <p className="font-sans text-[clamp(1.125rem,1.75vw,1.65rem)] font-semibold leading-[1.14] tracking-[-0.015em] uppercase text-[var(--text-primary)]">
-              {STATEMENT_LEFT}
+            <p className="font-sans text-[clamp(1.125rem,1.75vw,1.65rem)] font-semibold leading-[1.14] tracking-[-0.015em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]">
+              {LEFT_WORDS.map((word, index) => (
+                <span
+                  key={`${word}-${index}`}
+                  className="about-word-left mr-[0.28em] inline-block will-change-transform last:mr-0"
+                >
+                  {word}
+                </span>
+              ))}
             </p>
           </div>
 
-          {/* Beat 3: Right editorial statement, left-aligned hugging right contour of 3D H */}
+          {/* Beat 3: Right editorial statement, word-by-word hugging right contour of 3D H */}
           <div
             ref={rightStatementRef}
-            className="pointer-events-none absolute top-1/2 right-[clamp(1.5rem,3.5vw,3.5rem)] z-20 w-[min(35vw,34rem)] text-left will-change-[transform,opacity,filter]"
+            className="pointer-events-none absolute top-1/2 right-[clamp(1.5rem,3.5vw,3.5rem)] z-20 w-[min(35vw,34rem)] -translate-y-1/2 text-left"
           >
-            <p className="mb-3 font-mono text-xs tracking-[0.16em] uppercase text-[var(--accent-lime)]">
-              02 / END-TO-END SYSTEMS
-            </p>
-            <p className="font-sans text-[clamp(1.125rem,1.75vw,1.65rem)] font-semibold leading-[1.14] tracking-[-0.015em] uppercase text-[var(--text-primary)]">
-              {STATEMENT_RIGHT}
+            <p className="font-sans text-[clamp(1.125rem,1.75vw,1.65rem)] font-semibold leading-[1.14] tracking-[-0.015em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]">
+              {RIGHT_WORDS.map((word, index) => (
+                <span
+                  key={`${word}-${index}`}
+                  className="about-word-right mr-[0.28em] inline-block will-change-transform last:mr-0"
+                >
+                  {word}
+                </span>
+              ))}
             </p>
           </div>
 
-          {/* Beat 4: Vortex HUD caption & optional config-gated Resume CTA */}
-          <div
-            ref={vortexLabelRef}
-            className="relative z-20 flex flex-col items-center gap-4 text-center will-change-[transform,opacity,filter]"
-          >
-            <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-1.5 font-mono text-xs tracking-[0.14em] uppercase text-[var(--text-secondary)] backdrop-blur-md">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-[var(--accent-lime)]"
-              />
-              <span>
-                CORE STACK // {flatStack.length} TECHNOLOGIES IN ORBIT
-              </span>
-            </p>
-
-            {resumeHref ? (
+          {/* Beat 4: Config-gated Resume CTA at bottom when resumeUrl is set */}
+          {resumeHref ? (
+            <div
+              ref={resumeCtaRef}
+              className="relative z-20 flex justify-center will-change-transform"
+            >
               <a
                 href={resumeHref}
                 target="_blank"
@@ -352,59 +328,40 @@ export function AboutSection() {
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Download Resume</span>
               </a>
-            ) : null}
-          </div>
+            </div>
+          ) : (
+            <div aria-hidden="true" />
+          )}
         </div>
       ) : (
         /* Mobile (< 1024px) & Reduced-Motion Editorial Fallback (no boxes) */
         <div className="mx-auto max-w-3xl space-y-12 overflow-x-clip">
-          <div className="space-y-3">
-            <p className="font-mono text-xs tracking-[0.14em] uppercase text-[var(--accent-lime)]">
-              /02 CAPABILITIES
+          <h2
+            id="about-heading"
+            className="font-display text-[clamp(2rem,6vw,3rem)] font-bold leading-[1.04] tracking-[-0.03em] uppercase text-[var(--text-primary)]"
+          >
+            What I Build
+          </h2>
+
+          <div className="space-y-8">
+            <p className="font-sans text-lg font-semibold leading-[1.18] tracking-[-0.015em] uppercase text-[var(--text-primary)] sm:text-xl">
+              {STATEMENT_LEFT}
             </p>
-            <h2
-              id="about-heading"
-              className="font-display text-[clamp(2rem,6vw,3rem)] font-bold leading-[1.04] tracking-[-0.03em] uppercase text-[var(--text-primary)]"
-            >
-              What I Build
-            </h2>
-          </div>
-
-          <div className="space-y-10">
-            <div className="space-y-3">
-              <p className="font-mono text-xs tracking-[0.14em] uppercase text-[var(--accent-lime)]">
-                01 / FRONTEND &amp; PRODUCT
-              </p>
-              <p className="font-sans text-lg font-semibold leading-[1.18] tracking-[-0.015em] uppercase text-[var(--text-primary)] sm:text-xl">
-                {STATEMENT_LEFT}
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <p className="font-mono text-xs tracking-[0.14em] uppercase text-[var(--accent-lime)]">
-                02 / END-TO-END SYSTEMS
-              </p>
-              <p className="font-sans text-lg font-semibold leading-[1.18] tracking-[-0.015em] uppercase text-[var(--text-primary)] sm:text-xl">
-                {STATEMENT_RIGHT}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-8">
-            <p className="font-mono text-xs tracking-[0.14em] uppercase text-[var(--text-secondary)]">
-              Core Stack
+            <p className="font-sans text-lg font-semibold leading-[1.18] tracking-[-0.015em] uppercase text-[var(--text-primary)] sm:text-xl">
+              {STATEMENT_RIGHT}
             </p>
-            <ul className="flex flex-wrap gap-2">
-              {flatStack.map((tech) => (
-                <li
-                  key={tech}
-                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3 py-1.5 font-mono text-xs text-[var(--text-primary)]"
-                >
-                  {tech}
-                </li>
-              ))}
-            </ul>
           </div>
+
+          <ul className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-8">
+            {flatStack.map((tech) => (
+              <li
+                key={tech}
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3 py-1.5 font-mono text-xs text-[var(--text-primary)]"
+              >
+                {tech}
+              </li>
+            ))}
+          </ul>
 
           {resumeHref ? (
             <div>

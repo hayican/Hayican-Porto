@@ -56,17 +56,12 @@ export function WorkSection() {
       <div className="mx-auto max-w-7xl space-y-12">
         {/* Section header + 3D / List toggle */}
         <div className="pointer-events-auto relative z-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-3">
-            <p className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
-              /03 SELECTED WORK
-            </p>
-            <h2
-              id="work-heading"
-              className="font-display text-[clamp(2rem,4.5vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]"
-            >
-              Six shipped products
-            </h2>
-          </div>
+          <h2
+            id="work-heading"
+            className="font-display text-[clamp(2rem,4.5vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]"
+          >
+            Selected Work
+          </h2>
 
           <div
             role="group"
@@ -109,14 +104,7 @@ export function WorkSection() {
           <div className="space-y-6">
             {/* Interactive transparent stage viewport for WebGL 3D cards */}
             <div className="relative flex min-h-[54vh] flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-transparent p-5 sm:min-h-[62vh] sm:p-8">
-              <div className="flex items-center justify-between gap-4">
-                <span className="inline-flex items-center gap-2 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[var(--accent-lime)]"
-                  />
-                  3D STAGE // {activeProject.id} OF 0{projects.length}
-                </span>
+              <div className="flex items-center justify-end gap-4">
                 <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
                   {activeProject.category} · {activeProject.year}
                 </span>
@@ -126,7 +114,7 @@ export function WorkSection() {
               <div className="pointer-events-auto relative z-10 mt-auto grid gap-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] p-5 backdrop-blur-md lg:grid-cols-12 lg:items-center">
                 <div className="space-y-2 lg:col-span-5">
                   <p className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
-                    {activeProject.id} · {activeProject.role}
+                    {activeProject.role}
                   </p>
                   <h3 className="font-display text-[clamp(1.5rem,2.8vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--text-primary)]">
                     {activeProject.title}

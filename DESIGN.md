@@ -141,8 +141,8 @@ Sculpted in Blender as a sleek, fluid-organic twisted architectural totem / ribb
 ## 8. Copy & Anti-Slop Rules
 
 - **Voice:** Direct, confident, plain English. Write like a senior engineer, not a marketing agency.
-- **Banned Patterns:** No *"Passionate developer"*, *"Crafting seamless digital experiences"*, *"Cutting-edge solutions"*, *"Let's turn your vision into reality"*, emoji labels, or `"New ✨"` badges.
+- **Banned Patterns:** No *"Passionate developer"*, *"Crafting seamless digital experiences"*, *"Cutting-edge solutions"*, *"Let's turn your vision into reality"*, emoji labels, `"New ✨"` badges, or AI-style slash/index/kicker eyebrow labels (`"/01"`, `"//"`, `"01 / ..."`) across any section.
 - **Good Examples:**
   - Hero subtitle: `Fullstack Web & Mobile · Frontend Specialist`
   - CTA: `Let's Talk` / `View Project` / `Copy Email`
-  - Section headers: `/01 HAYICAN`, `/02 CAPABILITIES`, `/03 SELECTED WORK`, `/04 CONTACT`
+  - Section headers: `HAYICAN`, `What I Build`, `Selected Work`, `Contact`

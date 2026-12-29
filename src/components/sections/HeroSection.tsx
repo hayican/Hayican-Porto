@@ -14,15 +14,6 @@ export function HeroSection() {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[var(--bg-base)]/85 via-[var(--bg-base)]/30 to-transparent"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between">
-        <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
-          /01 {profile.brandName}
-        </span>
-        <span className="hidden font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)] sm:inline">
-          WEB · MOBILE · 3D
-        </span>
-      </div>
-
       {/* Central viewport stays open for the 3D Refractive Liquid-Glass Sculpture */}
       <div className="relative z-10 mx-auto mt-auto w-full max-w-7xl pt-[28vh] sm:pt-[34vh]">
         <h1
