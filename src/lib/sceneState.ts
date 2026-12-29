@@ -6,6 +6,8 @@ export interface SceneUIState {
   activeSection: SectionId;
   workViewMode: WorkViewMode;
   hoveredProjectIndex: number | null;
+  hoveredStackId: string | null;
+  aboutVortexActive: boolean;
   activeRoute: RouteKind;
   reducedMotion: boolean;
   loadProgress: number;
@@ -31,6 +33,8 @@ let uiState: SceneUIState = {
   activeSection: "hero",
   workViewMode: "3d",
   hoveredProjectIndex: null,
+  hoveredStackId: null,
+  aboutVortexActive: false,
   activeRoute: "home",
   reducedMotion: false,
   loadProgress: 0,
