@@ -19,6 +19,9 @@ export interface SceneUIState {
 export const sceneMotion = {
   scrollProgress: 0, // 0..1 whole-page scroll
   heroProgress: 0,   // 0..1 hero -> about transition
+  aboutProgress: 0,  // 0..1 overall /02 capabilities scrubbed timeline
+  aboutSpin: 0,      // 0..1 entry 360-deg spin + slight shrink
+  aboutVortex: 0,    // 0..1 stack vortex emergence & spiral
   workProgress: 0,   // 0..1 selected work scroll progress
   pointerX: 0,       // -1..1 normalized cursor X
   pointerY: 0,       // -1..1 normalized cursor Y

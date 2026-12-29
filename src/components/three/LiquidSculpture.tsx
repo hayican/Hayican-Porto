@@ -145,19 +145,38 @@ export function LiquidSculpture() {
       (currentUI.activeSection === "work" && currentUI.workViewMode === "3d");
 
     const heroP = THREE.MathUtils.clamp(sceneMotion.heroProgress, 0, 1);
+    const aboutSpin = THREE.MathUtils.clamp(sceneMotion.aboutSpin, 0, 1);
+    const aboutP = THREE.MathUtils.clamp(sceneMotion.aboutProgress, 0, 1);
+    const inAbout = currentUI.activeSection === "about" || aboutP > 0.001;
+    const pastAbout =
+      currentUI.activeSection === "work" || currentUI.activeSection === "contact";
 
-    const targetScale = tuckAway ? 0.18 : THREE.MathUtils.lerp(1.0, 0.68, heroP);
-    const targetZ = tuckAway ? -5.8 : THREE.MathUtils.lerp(0.0, -2.6, heroP);
-    const targetX = tuckAway ? 0 : THREE.MathUtils.lerp(0.0, 0.55, heroP);
-    const floatY = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.08;
-    const targetY = tuckAway ? -0.6 : floatY - heroP * 0.18;
+    // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
+    // Past About: recede gracefully.
+    let targetScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
+    let targetZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
+    let targetX = 0;
 
-    const pointerTiltY = reduced ? 0 : sceneMotion.pointerX * 0.28;
-    const pointerTiltX = reduced ? 0 : -sceneMotion.pointerY * 0.18;
+    if (tuckAway) {
+      targetScale = 0.18;
+      targetZ = -5.8;
+    } else if (pastAbout && !inAbout) {
+      targetScale = 0.56;
+      targetZ = -2.8;
+      targetX = 0.45;
+    }
+
+    const floatY = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
+    const targetY = tuckAway ? -0.6 : floatY - (inAbout ? 0.06 : heroP * 0.12);
+
+    const pointerTiltY = reduced ? 0 : sceneMotion.pointerX * 0.26;
+    const pointerTiltX = reduced ? 0 : -sceneMotion.pointerY * 0.16;
     const idleSpin = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14;
 
-    const targetRotY = idleSpin + pointerTiltY + heroP * 0.9;
-    const targetRotX = pointerTiltX + heroP * 0.18;
+    // One full 360-degree spin on entering /02 Capabilities + subtle follow spin during vortex
+    const spinRadians = aboutSpin * Math.PI * 2 + sceneMotion.aboutVortex * 0.65;
+    const targetRotY = idleSpin + pointerTiltY + spinRadians;
+    const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14;
 
     const speed = reduced ? 12 : 4.2;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);

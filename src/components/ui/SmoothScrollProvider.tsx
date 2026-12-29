@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   sceneMotion,
   setSceneUIState,
@@ -9,6 +11,8 @@ import {
   type SectionId,
 } from "@/lib/sceneState";
 import { useSceneUI } from "./useSceneUI";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const SECTION_IDS: SectionId[] = ["hero", "about", "work", "contact"];
 const DESKTOP_MIN_WIDTH = 768;
@@ -115,7 +119,10 @@ export function SmoothScrollProvider({
         smoothWheel: true,
       });
 
-      lenis.on("scroll", sync);
+      lenis.on("scroll", () => {
+        sync();
+        ScrollTrigger.update();
+      });
 
       const raf = (time: number) => {
         lenis?.raf(time);
