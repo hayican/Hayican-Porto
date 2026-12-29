@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Download } from "lucide-react";
-import { profile } from "@/data/profile";
-import { sceneMotion } from "@/lib/sceneState";
+import { profile, stackItems } from "@/data/profile";
+import { sceneMotion, setSceneUIState } from "@/lib/sceneState";
 import { useSceneUI } from "@/components/ui/useSceneUI";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -80,7 +80,7 @@ function applySphericalBeat(
 }
 
 export function AboutSection() {
-  const { reducedMotion } = useSceneUI();
+  const { reducedMotion, hoveredStackId, aboutVortexActive } = useSceneUI();
   const resumeHref = profile.resumeUrl?.trim();
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -90,6 +90,9 @@ export function AboutSection() {
   const resumeCtaRef = useRef<HTMLDivElement>(null);
 
   const [isDesktop, setIsDesktop] = useState(false);
+  const [selectedStackId, setSelectedStackId] = useState<string>(
+    stackItems[0]?.id ?? "",
+  );
 
   useEffect(() => {
     const check = () => setIsDesktop(window.innerWidth >= DESKTOP_BREAKPOINT);
@@ -105,6 +108,7 @@ export function AboutSection() {
       sceneMotion.aboutProgress = 0;
       sceneMotion.aboutSpin = 0;
       sceneMotion.aboutVortex = 0;
+      setSceneUIState({ aboutVortexActive: false, hoveredStackId: null });
       return;
     }
 
@@ -139,15 +143,24 @@ export function AboutSection() {
           scrub: 0.65,
           onUpdate: (self) => {
             sceneMotion.aboutProgress = self.progress;
+            setSceneUIState({ aboutVortexActive: proxy.vortex > 0.15 });
           },
           onLeave: () => {
             sceneMotion.aboutProgress = 0;
             sceneMotion.aboutVortex = 0;
+            setSceneUIState({
+              aboutVortexActive: false,
+              hoveredStackId: null,
+            });
           },
           onLeaveBack: () => {
             sceneMotion.aboutProgress = 0;
             sceneMotion.aboutSpin = 0;
             sceneMotion.aboutVortex = 0;
+            setSceneUIState({
+              aboutVortexActive: false,
+              hoveredStackId: null,
+            });
           },
         },
       });
@@ -219,6 +232,7 @@ export function AboutSection() {
           ease: "power2.out",
           onUpdate: () => {
             sceneMotion.aboutVortex = proxy.vortex;
+            setSceneUIState({ aboutVortexActive: proxy.vortex > 0.15 });
           },
         },
         0.74
@@ -242,6 +256,7 @@ export function AboutSection() {
           duration: 0.04,
           onUpdate: () => {
             sceneMotion.aboutVortex = proxy.vortex;
+            setSceneUIState({ aboutVortexActive: proxy.vortex > 0.15 });
           },
         },
         0.96
@@ -255,10 +270,15 @@ export function AboutSection() {
       sceneMotion.aboutProgress = 0;
       sceneMotion.aboutSpin = 0;
       sceneMotion.aboutVortex = 0;
+      setSceneUIState({ aboutVortexActive: false, hoveredStackId: null });
     };
   }, [enableChoreography]);
 
-  const flatStack = profile.stack.flatMap((g) => g.items);
+  const hoveredStack = hoveredStackId
+    ? stackItems.find((item) => item.id === hoveredStackId) ?? null
+    : null;
+  const selectedMobileStack =
+    stackItems.find((item) => item.id === selectedStackId) ?? stackItems[0];
 
   return (
     <section
@@ -267,16 +287,17 @@ export function AboutSection() {
       aria-labelledby="about-heading"
       className={
         enableChoreography
-          ? "relative min-h-[420vh] scroll-mt-24 bg-transparent"
-          : "relative scroll-mt-24 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/95 px-[clamp(1.25rem,3vw,2.75rem)] py-24"
+          ? "pointer-events-none relative min-h-[420vh] scroll-mt-24 bg-transparent"
+          : "pointer-events-auto relative z-10 scroll-mt-24 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/95 px-[clamp(1.25rem,3vw,2.75rem)] py-24"
       }
     >
       {enableChoreography ? (
-        /* Desktop GSAP ScrollTrigger Sticky Stage around centered 3D H */
-        <div
-          className="sticky top-0 flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden px-[clamp(1.25rem,3vw,2.75rem)] pt-16 pb-20"
-          style={{ perspective: "1100px" }}
-        >
+        <>
+          {/* Desktop GSAP ScrollTrigger Sticky Stage around centered 3D H */}
+          <div
+            className="pointer-events-none sticky top-0 flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden px-[clamp(1.25rem,3vw,2.75rem)] pt-16 pb-20"
+            style={{ perspective: "1100px" }}
+          >
           {/* Faint curved spherical/fisheye barrel grid */}
           <svg
             aria-hidden="true"
@@ -368,27 +389,59 @@ export function AboutSection() {
             ))}
           </div>
 
-          {/* Beat 4: Config-gated Resume CTA at bottom when resumeUrl is set */}
-          {resumeHref ? (
+          </div>
+
+          {/* Beat 4: Fixed z-40 Stack Hover Preview HUD (above z-30 ViewportEdgeBlur so text stays razor-sharp) */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-8 z-40 flex flex-col items-center gap-4 px-5">
             <div
-              ref={resumeCtaRef}
-              className="relative z-20 flex justify-center will-change-transform"
+              aria-live="polite"
+              className={[
+                "w-full max-w-md text-center transition-[opacity,transform] duration-200 ease-[var(--ease-architectural)]",
+                aboutVortexActive || hoveredStack
+                  ? "translate-y-0 opacity-100"
+                  : "translate-y-2 opacity-0",
+              ].join(" ")}
             >
-              <a
-                href={resumeHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                download
-                className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Download Resume</span>
-              </a>
+              {hoveredStack ? (
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] px-5 py-3.5 backdrop-blur-md">
+                  <div className="flex items-center justify-center gap-3">
+                    <span className="font-display text-base font-bold tracking-[-0.02em] uppercase text-[var(--text-primary)]">
+                      {hoveredStack.name}
+                    </span>
+                    <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
+                      {hoveredStack.category}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm leading-snug text-[var(--text-secondary)]">
+                    {hoveredStack.focus}
+                  </p>
+                </div>
+              ) : aboutVortexActive ? (
+                <p className="font-mono text-xs tracking-[0.16em] uppercase text-[var(--text-muted)]">
+                  Hover a logo to inspect
+                </p>
+              ) : null}
             </div>
-          ) : (
-            <div aria-hidden="true" />
-          )}
-        </div>
+
+            {resumeHref ? (
+              <div
+                ref={resumeCtaRef}
+                className="pointer-events-auto flex justify-center will-change-transform"
+              >
+                <a
+                  href={resumeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Download Resume</span>
+                </a>
+              </div>
+            ) : null}
+          </div>
+        </>
       ) : (
         /* Mobile (< 1024px) & Reduced-Motion Editorial Fallback (no boxes) */
         <div className="mx-auto max-w-3xl space-y-12 overflow-x-clip">
@@ -408,16 +461,52 @@ export function AboutSection() {
             </p>
           </div>
 
-          <ul className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-8">
-            {flatStack.map((tech) => (
-              <li
-                key={tech}
-                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3 py-1.5 font-mono text-xs text-[var(--text-primary)]"
+          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-8">
+            <div
+              role="group"
+              aria-label="Technologies"
+              className="flex flex-wrap gap-2"
+            >
+              {stackItems.map((item) => {
+                const isSelected = selectedMobileStack?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedStackId(item.id)}
+                    className={[
+                      "inline-flex min-h-11 items-center rounded-full border px-3.5 font-mono text-xs transition-colors duration-200",
+                      isSelected
+                        ? "border-[var(--border-accent)] bg-[var(--bg-surface-hover)] text-[var(--accent-lime)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)] hover:border-[var(--border-strong)]",
+                    ].join(" ")}
+                  >
+                    {item.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedMobileStack ? (
+              <div
+                aria-live="polite"
+                className="space-y-1 border-t border-[var(--border-subtle)] pt-4"
               >
-                {tech}
-              </li>
-            ))}
-          </ul>
+                <div className="flex items-center gap-3">
+                  <span className="font-display text-base font-bold uppercase text-[var(--text-primary)]">
+                    {selectedMobileStack.name}
+                  </span>
+                  <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
+                    {selectedMobileStack.category}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {selectedMobileStack.focus}
+                </p>
+              </div>
+            ) : null}
+          </div>
 
           {resumeHref ? (
             <div>

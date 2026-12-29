@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { Preloader } from "./Preloader";
 import { ViewportEdgeBlur } from "./ViewportEdgeBlur";
 import { TopHud } from "./TopHud";
-import { BottomNav } from "./BottomNav";
 
 const SceneCanvas = dynamic(
   () => import("@/components/three/SceneCanvas"),
@@ -18,7 +17,6 @@ export function ClientShell() {
       <Preloader />
       <ViewportEdgeBlur />
       <TopHud />
-      <BottomNav />
     </>
   );
 }
