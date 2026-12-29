@@ -17,7 +17,7 @@ function clamp01(value: number): number {
   return value < 0 ? 0 : value > 1 ? 1 : value;
 }
 
-function updateScrollMetrics() {
+function updateScrollMetrics(route: RouteKind) {
   const doc = document.documentElement;
   const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
   sceneMotion.scrollProgress = clamp01(window.scrollY / maxScroll);
@@ -37,6 +37,22 @@ function updateScrollMetrics() {
     sceneMotion.workProgress = clamp01((window.innerHeight - rect.top) / total);
   } else {
     sceneMotion.workProgress = 0;
+  }
+
+  if (route === "home") {
+    const midline = window.innerHeight * 0.45;
+    let current: SectionId = "hero";
+    if (window.scrollY >= maxScroll - 24) {
+      current = "contact";
+    } else {
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= midline) {
+          current = id;
+        }
+      }
+    }
+    setSceneUIState({ activeSection: current });
   }
 }
 
@@ -83,7 +99,8 @@ export function SmoothScrollProvider({
   }, [reducedMotion]);
 
   useEffect(() => {
-    updateScrollMetrics();
+    const sync = () => updateScrollMetrics(route);
+    sync();
 
     const useLenis =
       !reducedMotion && window.innerWidth >= DESKTOP_MIN_WIDTH;
@@ -98,7 +115,7 @@ export function SmoothScrollProvider({
         smoothWheel: true,
       });
 
-      lenis.on("scroll", updateScrollMetrics);
+      lenis.on("scroll", sync);
 
       const raf = (time: number) => {
         lenis?.raf(time);
@@ -107,52 +124,16 @@ export function SmoothScrollProvider({
       rafId = window.requestAnimationFrame(raf);
     }
 
-    window.addEventListener("scroll", updateScrollMetrics, { passive: true });
-    window.addEventListener("resize", updateScrollMetrics, { passive: true });
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", updateScrollMetrics);
-      window.removeEventListener("resize", updateScrollMetrics);
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
       if (rafId) window.cancelAnimationFrame(rafId);
       lenis?.destroy();
     };
-  }, [reducedMotion]);
-
-  useEffect(() => {
-    if (route !== "home") return;
-
-    const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => el !== null,
-    );
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let topEntry: IntersectionObserverEntry | null = null;
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          if (
-            !topEntry ||
-            entry.intersectionRatio > topEntry.intersectionRatio
-          ) {
-            topEntry = entry;
-          }
-        }
-        if (topEntry) {
-          setSceneUIState({
-            activeSection: topEntry.target.id as SectionId,
-          });
-        }
-      },
-      {
-        rootMargin: "-35% 0px -45% 0px",
-        threshold: [0, 0.2, 0.5],
-      },
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [route]);
+  }, [reducedMotion, route]);
 
   return <>{children}</>;
 }

@@ -29,12 +29,12 @@ export function BottomNav() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-[clamp(1.25rem,3vw,2.75rem)] pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
-      <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto flex max-w-7xl items-center justify-center gap-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-2">
         <div className="hidden sm:block" aria-hidden="true" />
 
         <nav
           aria-label="Primary navigation"
-          className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-glass)] p-1 backdrop-blur-md"
+          className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-glass)] p-1 backdrop-blur-md sm:gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const isActive =
@@ -46,7 +46,7 @@ export function BottomNav() {
                 onClick={(e) => handleNavClick(e, item.id)}
                 aria-current={isActive ? "location" : undefined}
                 className={[
-                  "inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-mono text-xs tracking-[0.1em] uppercase transition-colors duration-200",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 font-mono text-[11px] tracking-[0.08em] uppercase transition-colors duration-200 sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.1em]",
                   isActive
                     ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -77,7 +77,7 @@ export function BottomNav() {
                 ? "Motion reduced. Switch to full motion"
                 : "Full motion enabled. Switch to reduced motion"
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-glass)] px-3.5 font-mono text-xs tracking-[0.1em] uppercase text-[var(--text-secondary)] backdrop-blur-md transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-glass)] px-2.5 font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--text-secondary)] backdrop-blur-md transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:gap-2 sm:px-3.5 sm:text-xs sm:tracking-[0.1em]"
           >
             <span
               aria-hidden="true"

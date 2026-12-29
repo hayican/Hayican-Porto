@@ -27,7 +27,7 @@ export function HeroSection() {
       <div className="relative z-10 mx-auto mt-auto w-full max-w-7xl pt-[28vh] sm:pt-[34vh]">
         <h1
           id="hero-heading"
-          className="font-display text-[clamp(3.75rem,12vw,10.5rem)] font-extrabold leading-[0.9] tracking-[-0.04em] uppercase text-[var(--text-primary)] drop-shadow-[0_6px_28px_rgba(6,17,25,0.75)]"
+          className="font-display text-[clamp(2.5rem,11.2vw,10.5rem)] font-extrabold leading-[0.9] tracking-[-0.04em] uppercase text-[var(--text-primary)] drop-shadow-[0_6px_28px_rgba(6,17,25,0.75)]"
         >
           {profile.brandName}
         </h1>
