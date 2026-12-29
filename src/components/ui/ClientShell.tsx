@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Preloader } from "./Preloader";
+import { ViewportEdgeBlur } from "./ViewportEdgeBlur";
 import { TopHud } from "./TopHud";
 import { BottomNav } from "./BottomNav";
 
@@ -15,6 +16,7 @@ export function ClientShell() {
     <>
       <SceneCanvas />
       <Preloader />
+      <ViewportEdgeBlur />
       <TopHud />
       <BottomNav />
     </>
