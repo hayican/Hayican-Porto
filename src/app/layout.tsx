@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Syne } from "next/font/google";
+import { ClientShell } from "@/components/ui/ClientShell";
 import "./globals.css";
 
 const syne = Syne({
@@ -67,6 +68,7 @@ export default function RootLayout({
       className={`${syne.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[var(--bg-base)] font-sans text-[var(--text-primary)] antialiased">
+        <ClientShell />
         {children}
       </body>
     </html>

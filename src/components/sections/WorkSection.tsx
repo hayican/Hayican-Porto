@@ -46,11 +46,16 @@ export function WorkSection() {
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="relative border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/80 px-[clamp(1.25rem,3vw,2.75rem)] py-24 sm:py-32"
+      className={[
+        "relative border-t border-[var(--border-subtle)] px-[clamp(1.25rem,3vw,2.75rem)] py-24 sm:py-32",
+        workViewMode === "3d"
+          ? "pointer-events-none bg-transparent"
+          : "z-10 bg-[var(--bg-base)]/85",
+      ].join(" ")}
     >
       <div className="mx-auto max-w-7xl space-y-12">
         {/* Section header + 3D / List toggle */}
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="pointer-events-auto relative z-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-3">
             <p className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
               /03 SELECTED WORK
@@ -118,7 +123,7 @@ export function WorkSection() {
               </div>
 
               {/* Active project focal summary bar */}
-              <div className="mt-auto grid gap-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] p-5 backdrop-blur-md lg:grid-cols-12 lg:items-center">
+              <div className="pointer-events-auto relative z-10 mt-auto grid gap-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] p-5 backdrop-blur-md lg:grid-cols-12 lg:items-center">
                 <div className="space-y-2 lg:col-span-5">
                   <p className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
                     {activeProject.id} · {activeProject.role}
@@ -160,7 +165,7 @@ export function WorkSection() {
             {/* Accessible project quick-select bar */}
             <nav
               aria-label="Quick select project"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+              className="pointer-events-auto relative z-10 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
             >
               {projects.map((project, index) => {
                 const isSelected = activeIndex === index;
