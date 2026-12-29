@@ -46,9 +46,6 @@ export function ContactSection() {
       <div className="mx-auto max-w-7xl space-y-16">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <div className="space-y-4 lg:col-span-7">
-            <p className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
-              /04 CONTACT
-            </p>
             <h2
               id="contact-heading"
               className="font-display text-[clamp(2rem,4.5vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]"

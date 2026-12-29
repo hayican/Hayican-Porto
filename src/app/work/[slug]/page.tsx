@@ -72,18 +72,6 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
 
           {/* Case study header */}
           <header className="space-y-6">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs tracking-[0.12em] uppercase">
-              <span className="text-[var(--accent-lime)]">{project.id}</span>
-              <span className="text-[var(--text-secondary)]">/</span>
-              <span className="text-[var(--text-secondary)]">
-                {project.category}
-              </span>
-              <span className="text-[var(--text-secondary)]">/</span>
-              <span className="tabular-nums text-[var(--text-secondary)]">
-                {project.year}
-              </span>
-            </div>
-
             <h1 className="font-display text-[clamp(2.25rem,6vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-[var(--text-primary)]">
               {project.title}
             </h1>
