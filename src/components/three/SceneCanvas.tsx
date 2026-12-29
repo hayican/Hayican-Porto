@@ -20,6 +20,7 @@ import { StudioEnvironment } from "./StudioEnvironment";
 import { LiquidSculpture } from "./LiquidSculpture";
 import { PostEffects } from "./PostEffects";
 import { ProjectStage3D } from "./ProjectStage3D";
+import { StackVortex3D } from "./StackVortex3D";
 
 function isWebGLAvailable(): boolean {
   try {
@@ -133,6 +134,7 @@ export function SceneCanvas() {
             <LoadProgressTracker />
             <Suspense fallback={null}>
               <LiquidSculpture />
+              <StackVortex3D />
               <ProjectStage3D />
             </Suspense>
             <PostEffects />
