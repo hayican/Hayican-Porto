@@ -102,8 +102,8 @@ export function SceneCanvas() {
 
   const interactiveStage =
     ui.activeRoute === "home" &&
-    ui.activeSection === "work" &&
-    ui.workViewMode === "3d";
+    ((ui.activeSection === "work" && ui.workViewMode === "3d") ||
+      (ui.activeSection === "about" && ui.aboutVortexActive));
 
   return (
     <CanvasErrorBoundary
