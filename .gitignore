@@ -1,9 +1,12 @@
 # Dependencies & build outputs
 node_modules/
+# Build / TS artifacts
 .next/
 out/
 dist/
 build/
+next-env.d.ts
+*.tsbuildinfo
 
 # Local env
 .env

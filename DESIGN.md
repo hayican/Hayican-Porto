@@ -67,7 +67,7 @@ Load via `next/font/google` (zero external font flicker):
 - **Technical / HUD / Indices:** `JetBrains Mono` (400 / 500) — used for `/01`–`/04`, project IDs `01–06`, stack tags, coordinates, and preloader percentage.
 
 ### Type Scale
-- **Hero Monumental Brand (`HAYICAN`):** `clamp(3.75rem, 12vw, 10.5rem)`, line-height `0.9`, tracking `-0.04em`.
+- **Hero Monumental Brand (`HAYICAN`):** `clamp(2.5rem, 11.2vw, 10.5rem)`, line-height `0.9`, tracking `-0.04em`.
 - **Section Heading (`H2`):** `clamp(2rem, 4.5vw, 4rem)`, line-height `1.02`, tracking `-0.03em`.
 - **Project Title (3D / Detail):** `clamp(1.5rem, 2.8vw, 2.5rem)`, line-height `1.1`.
 - **Body Copy:** `1rem`–`1.125rem` (`16px`–`18px`), max measure `62ch`.
