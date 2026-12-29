@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* next/font sets --font-display/--font-sans/--font-mono on <html>; expose the display utility. */
+@utility font-display {
+  font-family: var(--font-display);
+}
+
+:root {
+  /* Core Surfaces (derived from #102C40 for cinematic depth) */
+  --bg-void:          #061119;   /* Deepest canvas / viewport void */
+  --bg-base:          #0A1C29;   /* Primary page background */
+  --bg-surface:       #102C40;   /* Brand Navy — elevated cards, panels, 3D stage tint */
+  --bg-surface-hover: #163B54;   /* Interactive surface hover */
+  --bg-glass:         rgba(16, 44, 64, 0.58); /* Floating HUD pills & overlays */
+
+  /* Typography & Foreground */
+  --text-primary:     #F7FAFC;   /* Locked Ice White — headings & key copy */
+  --text-secondary:   #B8CCD9;   /* Body paragraphs & descriptions */
+  --text-muted:       #6E8CA0;   /* Indices (/01), metadata, subtle labels */
+
+  /* Brand Accent */
+  --accent-lime:      #CBFF00;   /* Locked Acid Lime — CTAs, active states, 3D core glow */
+  --accent-lime-dim:  rgba(203, 255, 0, 0.14); /* Subtle highlight wash / focus ring */
+  --accent-lime-text: #061119;   /* Text on #CBFF00 solid buttons (high contrast) */
+
+  /* Borders & Hairlines */
+  --border-subtle:    rgba(247, 250, 252, 0.10);
+  --border-strong:    rgba(247, 250, 252, 0.22);
+  --border-accent:    rgba(203, 255, 0, 0.45);
+
+  /* Motion (DESIGN.md §7 — smooth architectural deceleration) */
+  --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-void);
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--accent-lime);
+    color: var(--accent-lime-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-lime);
+    outline-offset: 3px;
+  }
+}
