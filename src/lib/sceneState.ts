@@ -11,6 +11,7 @@ export interface SceneUIState {
   aboutVortexActive: boolean;
   activeRoute: RouteKind;
   theme: ThemeMode;
+  darkZone: boolean;
   reducedMotion: boolean;
   loadProgress: number;
   isLoaded: boolean;
@@ -40,6 +41,7 @@ let uiState: SceneUIState = {
   aboutVortexActive: false,
   activeRoute: "home",
   theme: "light",
+  darkZone: false,
   reducedMotion: false,
   loadProgress: 0,
   isLoaded: false,
