@@ -177,7 +177,7 @@ export const profile: ProfileConfig = {
   stack: groupedStack,
   stackItems,
   // Placeholder contact details — replace with real handles before launch.
-  email: "hello@hayican.dev",
+  email: "awasadafatih8@gmail.com",
   socials: [
     { label: "GitHub", href: "https://github.com/hayican" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/hayican" },
