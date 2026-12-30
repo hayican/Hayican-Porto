@@ -38,8 +38,12 @@ function updateScrollMetrics(route: RouteKind) {
   if (workEl) {
     const rect = workEl.getBoundingClientRect();
     const total = Math.max(rect.height + window.innerHeight, 1);
+    sceneMotion.workEnter = clamp01(
+      (window.innerHeight - rect.top) / Math.max(window.innerHeight, 1),
+    );
     sceneMotion.workProgress = clamp01((window.innerHeight - rect.top) / total);
   } else {
+    sceneMotion.workEnter = 0;
     sceneMotion.workProgress = 0;
   }
 
