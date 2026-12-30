@@ -33,22 +33,30 @@ function wrap(value: number, span: number): number {
   return ((((value + span * 0.5) % span) + span) % span) - span * 0.5;
 }
 
-function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem) {
+function drawProjectGraphic(
+  ctx: CanvasRenderingContext2D,
+  project: ProjectItem,
+  isLight: boolean
+) {
   ctx.save();
   ctx.translate(512, 512);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  const navy = "#102C40";
-  const navyLight = "#184260";
-  const ice = "#F7FAFC";
-  const muted = "rgba(184, 204, 217, 0.35)";
-  const lime = "#CBFF00";
+  const surface = isLight ? "#D8E4EC" : "#102C40";
+  const surfaceHi = isLight ? "#C1D4E2" : "#184260";
+  const panelBg = isLight ? "#FFFFFF" : "#08141E";
+  const cardBg = isLight ? "#F7FAFC" : "#0A1C29";
+  const ink = isLight ? "#102C40" : "#F7FAFC";
+  const muted = isLight ? "rgba(16, 44, 64, 0.34)" : "rgba(184, 204, 217, 0.35)";
+  const line = (a: number) =>
+    isLight ? `rgba(16, 44, 64, ${a})` : `rgba(247, 250, 252, ${a})`;
+  const lime = isLight ? "#88B000" : "#CBFF00";
 
   // Subtle concentric halo backdrop
   const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 320);
-  glow.addColorStop(0, "rgba(16, 44, 64, 0.65)");
-  glow.addColorStop(1, "rgba(5, 11, 17, 0)");
+  glow.addColorStop(0, isLight ? "rgba(16, 44, 64, 0.08)" : "rgba(16, 44, 64, 0.65)");
+  glow.addColorStop(1, isLight ? "rgba(238, 244, 248, 0)" : "rgba(5, 11, 17, 0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(0, 0, 320, 0, Math.PI * 2);
@@ -59,8 +67,8 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
       // Atlas Inventory: stacked isometric warehouse rack + active telemetry bars
       const layers = [-88, -12, 64];
       layers.forEach((ly, i) => {
-        ctx.fillStyle = i === 1 ? navyLight : navy;
-        ctx.strokeStyle = i === 2 ? "rgba(247,250,252,0.55)" : "rgba(247,250,252,0.22)";
+        ctx.fillStyle = i === 1 ? surfaceHi : surface;
+        ctx.strokeStyle = i === 2 ? line(0.55) : line(0.22);
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(0, ly - 54);
@@ -72,7 +80,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
         ctx.stroke();
 
         // Inner slot grid lines
-        ctx.strokeStyle = "rgba(247,250,252,0.12)";
+        ctx.strokeStyle = line(0.12);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(-93, ly - 23);
@@ -86,7 +94,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
       const bars = [-110, -55, 0, 55, 110];
       const heights = [46, 84, 128, 72, 102];
       bars.forEach((bx, idx) => {
-        ctx.fillStyle = idx === 2 ? lime : "rgba(247,250,252,0.75)";
+        ctx.fillStyle = idx === 2 ? lime : line(0.75);
         ctx.fillRect(bx - 10, 152 - heights[idx], 20, heights[idx]);
       });
       ctx.fillStyle = lime;
@@ -98,7 +106,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
 
     case "02": {
       // Kinetik Type Specimen: architectural glyph metrics frame + wireframe 'Aa'
-      ctx.strokeStyle = "rgba(247,250,252,0.14)";
+      ctx.strokeStyle = line(0.14);
       ctx.lineWidth = 2;
       [-140, -68, 72, 140].forEach((y) => {
         ctx.beginPath();
@@ -114,21 +122,21 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
       ctx.lineTo(0, 190);
       ctx.stroke();
 
-      ctx.strokeStyle = ice;
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 4;
       ctx.font = "700 220px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.strokeText("Aa", 0, 12);
-      ctx.fillStyle = "rgba(247,250,252,0.14)";
+      ctx.fillStyle = line(0.14);
       ctx.fillText("Aa", 0, 12);
       break;
     }
 
     case "03": {
       // Runway Courier: twin mobile route mockup + waypoint polyline
-      ctx.fillStyle = "#08141E";
-      ctx.strokeStyle = "rgba(247,250,252,0.32)";
+      ctx.fillStyle = panelBg;
+      ctx.strokeStyle = line(0.32);
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(-142, -218, 284, 436, 36);
@@ -136,7 +144,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
       ctx.stroke();
 
       // Subtle map grid inside screen
-      ctx.strokeStyle = "rgba(247,250,252,0.08)";
+      ctx.strokeStyle = line(0.08);
       ctx.lineWidth = 1.5;
       for (let i = -100; i <= 100; i += 50) {
         ctx.beginPath();
@@ -152,7 +160,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
       }
 
       // Courier route path
-      ctx.strokeStyle = ice;
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(-76, 118);
@@ -168,7 +176,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
         [44, 6, false],
         [78, -126, true],
       ].forEach(([x, y, active]) => {
-        ctx.fillStyle = active ? lime : ice;
+        ctx.fillStyle = active ? lime : ink;
         ctx.beginPath();
         ctx.arc(x as number, y as number, active ? 11 : 7, 0, Math.PI * 2);
         ctx.fill();
@@ -181,16 +189,16 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
 
     case "04": {
       // Ledgerly: stacked invoice cards + reconciliation bar chart
-      ctx.fillStyle = navy;
-      ctx.strokeStyle = "rgba(247,250,252,0.20)";
+      ctx.fillStyle = surface;
+      ctx.strokeStyle = line(0.2);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(-214, -158, 360, 224, 16);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#0A1C29";
-      ctx.strokeStyle = "rgba(247,250,252,0.42)";
+      ctx.fillStyle = cardBg;
+      ctx.strokeStyle = line(0.42);
       ctx.beginPath();
       ctx.roundRect(-146, -86, 360, 248, 16);
       ctx.fill();
@@ -204,7 +212,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
       // Bar series
       const series = [48, 86, 64, 116, 98, 140];
       series.forEach((h, i) => {
-        ctx.fillStyle = i === 5 ? lime : "rgba(247,250,252,0.72)";
+        ctx.fillStyle = i === 5 ? lime : line(0.72);
         ctx.fillRect(-106 + i * 48, 124 - h, 28, h);
       });
       break;
@@ -212,8 +220,8 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
 
     case "05": {
       // Fieldnote: mobile inspection checklist + photo evidence grid
-      ctx.fillStyle = "#08141E";
-      ctx.strokeStyle = "rgba(247,250,252,0.32)";
+      ctx.fillStyle = panelBg;
+      ctx.strokeStyle = line(0.32);
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(-156, -214, 312, 428, 32);
@@ -228,8 +236,8 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
         [8, -42],
       ];
       quads.forEach(([qx, qy], i) => {
-        ctx.fillStyle = i === 3 ? navyLight : navy;
-        ctx.strokeStyle = i === 3 ? lime : "rgba(247,250,252,0.18)";
+        ctx.fillStyle = i === 3 ? surfaceHi : surface;
+        ctx.strokeStyle = i === 3 ? lime : line(0.18);
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(qx, qy, 108, 92, 10);
@@ -239,11 +247,11 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
 
       // Checklist rows
       [88, 128, 168].forEach((ry, i) => {
-        ctx.fillStyle = i === 0 ? lime : "rgba(247,250,252,0.4)";
+        ctx.fillStyle = i === 0 ? lime : line(0.4);
         ctx.beginPath();
         ctx.arc(-98, ry, 7, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = i === 0 ? ice : muted;
+        ctx.fillStyle = i === 0 ? ink : muted;
         ctx.fillRect(-74, ry - 4, 178 - i * 24, 8);
       });
       break;
@@ -257,8 +265,8 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
           const y = -188 + r * 134;
           const isAccent = r === 0 && c === 2;
           const isHero = r === 1 && c === 1;
-          ctx.fillStyle = isAccent ? lime : isHero ? navyLight : navy;
-          ctx.strokeStyle = "rgba(247,250,252,0.22)";
+          ctx.fillStyle = isAccent ? lime : isHero ? surfaceHi : surface;
+          ctx.strokeStyle = line(0.22);
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.roundRect(x, y, 108, 108, isHero ? 54 : 18);
@@ -266,7 +274,7 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
           ctx.stroke();
         }
       }
-      ctx.strokeStyle = "rgba(247,250,252,0.18)";
+      ctx.strokeStyle = line(0.18);
       ctx.lineWidth = 2;
       ctx.strokeRect(-216, -216, 432, 432);
       break;
@@ -276,7 +284,10 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
   ctx.restore();
 }
 
-function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
+function createSquareCellTexture(
+  project: ProjectItem,
+  isLight: boolean
+): THREE.CanvasTexture {
   const size = 1024;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -284,12 +295,12 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    // Phantom obsidian base (#050B11)
-    ctx.fillStyle = "#050B11";
+    // Obsidian dark cell (#050B11) vs crisp light studio cell (#EEF4F8)
+    ctx.fillStyle = isLight ? "#EEF4F8" : "#050B11";
     ctx.fillRect(0, 0, size, size);
 
     // Subtle blueprint technical grid
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.035)";
+    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.05)" : "rgba(247, 250, 252, 0.035)";
     ctx.lineWidth = 1;
     for (let i = 128; i < size; i += 128) {
       ctx.beginPath();
@@ -303,15 +314,15 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
     }
 
     // Centered 1:1 procedural architectural graphic
-    drawProjectGraphic(ctx, project);
+    drawProjectGraphic(ctx, project, isLight);
 
     // Crisp hairline cell border
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.14)";
+    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.16)" : "rgba(247, 250, 252, 0.14)";
     ctx.lineWidth = 3;
     ctx.strokeRect(2, 2, size - 4, size - 4);
 
     // Corner micro-crosshairs
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.28)";
+    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.3)" : "rgba(247, 250, 252, 0.28)";
     ctx.lineWidth = 2;
     const ch = 18;
     [
@@ -329,12 +340,12 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
     });
 
     // Top-left category / role mono micro-tag
-    ctx.fillStyle = "#CBFF00";
+    ctx.fillStyle = isLight ? "#88B000" : "#CBFF00";
     ctx.beginPath();
     ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#B8CCD9";
+    ctx.fillStyle = isLight ? "rgba(16, 44, 64, 0.72)" : "#B8CCD9";
     ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -345,19 +356,19 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
     );
 
     // Top-right crisp project title
-    ctx.fillStyle = "#F7FAFC";
+    ctx.fillStyle = isLight ? "#102C40" : "#F7FAFC";
     ctx.font = "700 26px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "right";
     ctx.fillText(project.title, size - 48, 63);
 
     // Bottom-left stack tags
-    ctx.fillStyle = "#6E8CA0";
+    ctx.fillStyle = isLight ? "rgba(16, 44, 64, 0.56)" : "#6E8CA0";
     ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
 
     // Bottom-right year + arrow
-    ctx.fillStyle = "#B8CCD9";
+    ctx.fillStyle = isLight ? "rgba(16, 44, 64, 0.72)" : "#B8CCD9";
     ctx.textAlign = "right";
     ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
   }
@@ -390,6 +401,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uHover;
   uniform float uFlash;
+  uniform float uIsLight;
   varying vec2 vUv;
 
   void main() {
@@ -401,10 +413,13 @@ const FRAGMENT_SHADER = /* glsl */ `
     float border = (1.0 - smoothstep(0.0, 0.012, edgeDist)) * uHover;
     vec3 lime = vec3(0.796, 1.0, 0.0);
     vec3 ice = vec3(0.969, 0.980, 0.988);
+    vec3 navy = vec3(0.063, 0.173, 0.251);
     vec3 crtPhosphor = mix(ice, vec3(0.88, 1.0, 0.58), 0.28);
-    vec3 col = tex.rgb * (1.0 + uHover * 0.10)
+    vec3 hoverBase = mix(tex.rgb * (1.0 + uHover * 0.10), tex.rgb * (1.0 - uHover * 0.03), uIsLight);
+    vec3 edgeColor = mix(mix(ice, lime, 0.72), mix(navy, lime, 0.35), uIsLight);
+    vec3 col = hoverBase
       + crtPhosphor * uFlash * 1.15
-      + mix(ice, lime, 0.72) * border * 0.85;
+      + edgeColor * border * 0.85;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -449,6 +464,7 @@ export function ProjectStage3D() {
   const router = useRouter();
   const { size, gl } = useThree();
   const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
+  const isLight = ui.theme === "light";
 
   const stageRef = useRef<THREE.Group>(null);
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -474,8 +490,8 @@ export function ProjectStage3D() {
 
   const blueprintTextures = useMemo(() => {
     if (typeof document === "undefined") return [];
-    return projects.map((project) => createSquareCellTexture(project));
-  }, []);
+    return projects.map((project) => createSquareCellTexture(project, isLight));
+  }, [isLight]);
 
   const [coverTextures, setCoverTextures] = useState<(THREE.Texture | null)[]>(() =>
     projects.map(() => null)
@@ -511,22 +527,34 @@ export function ProjectStage3D() {
 
   const materials = useMemo(() => {
     return GRID_SLOTS.map((slot) => {
-      const tex = coverTextures[slot.projectIndex] ?? blueprintTextures[slot.projectIndex] ?? null;
       return new THREE.ShaderMaterial({
         vertexShader: VERTEX_SHADER,
         fragmentShader: FRAGMENT_SHADER,
         uniforms: {
-          uMap: { value: tex },
+          uMap: { value: null },
           uTilePos: { value: new THREE.Vector2(slot.baseX, slot.baseY) },
           uScale: { value: new THREE.Vector2(0.04, 0.028) },
           uHover: { value: 0 },
           uFlash: { value: 0 },
+          uIsLight: { value: 0 },
         },
         transparent: false,
         depthWrite: true,
       });
     });
-  }, [blueprintTextures, coverTextures]);
+  }, []);
+
+  useEffect(() => {
+    materials.forEach((mat, idx) => {
+      const slot = GRID_SLOTS[idx];
+      const tex =
+        coverTextures[slot.projectIndex] ??
+        blueprintTextures[slot.projectIndex] ??
+        null;
+      mat.uniforms.uMap.value = tex;
+      mat.uniforms.uIsLight.value = isLight ? 1 : 0;
+    });
+  }, [materials, blueprintTextures, coverTextures, isLight]);
 
   useEffect(() => {
     return () => {

@@ -32,6 +32,32 @@
   --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core Surfaces */
+  --bg-void:          #F7FAFC;
+  --bg-base:          #F7FAFC;
+  --bg-surface:       #EDF3F7;
+  --bg-surface-hover: #E1EBF2;
+  --bg-glass:         rgba(247, 250, 252, 0.72);
+
+  /* Typography & Foreground */
+  --text-primary:     #102C40;
+  --text-secondary:   #3B586D;
+  --text-muted:       #678396;
+
+  /* Brand Accent */
+  --accent-lime:      #CBFF00;
+  --accent-lime-dim:  rgba(203, 255, 0, 0.28);
+  --accent-lime-text: #102C40;
+
+  /* Borders & Hairlines */
+  --border-subtle:    rgba(16, 44, 64, 0.12);
+  --border-strong:    rgba(16, 44, 64, 0.26);
+  --border-accent:    rgba(16, 44, 64, 0.45);
+}
+
 @layer base {
   html {
     background-color: var(--bg-void);

@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { getSceneUIState, sceneMotion } from "@/lib/sceneState";
+import {
+  getSceneUIState,
+  sceneMotion,
+  subscribeSceneUI,
+} from "@/lib/sceneState";
 
 const CANVAS_W = 2048;
 const CANVAS_H = 680;
@@ -14,12 +18,16 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function drawWordmark(canvas: HTMLCanvasElement, fontFamily: string) {
+function drawWordmark(
+  canvas: HTMLCanvasElement,
+  fontFamily: string,
+  textColor: string
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-  ctx.fillStyle = "#F7FAFC";
+  ctx.fillStyle = textColor;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
@@ -61,6 +69,8 @@ const FRAGMENT_SHADER = /* glsl */ `
 export function HeroWordmark3D() {
   const meshRef = useRef<THREE.Mesh>(null);
   const { size, camera, viewport } = useThree();
+  const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
+  const isLight = ui.theme === "light";
 
   const canvas = useMemo(() => {
     if (typeof document === "undefined") return null;
@@ -96,14 +106,18 @@ export function HeroWordmark3D() {
   }, [texture]);
 
   useEffect(() => {
+    if (material) {
+      material.uniforms.uBg.value.set(isLight ? "#F7FAFC" : "#061119");
+    }
     if (!canvas || !texture) return;
 
+    const textColor = isLight ? "#102C40" : "#F7FAFC";
     const renderWithFont = () => {
       const displayVar = getComputedStyle(document.documentElement)
         .getPropertyValue("--font-display")
         .trim();
       const family = displayVar ? `${displayVar}, "Syne", sans-serif` : `"Syne", sans-serif`;
-      drawWordmark(canvas, family);
+      drawWordmark(canvas, family, textColor);
       texture.needsUpdate = true;
     };
 
@@ -119,7 +133,7 @@ export function HeroWordmark3D() {
     return () => {
       alive = false;
     };
-  }, [canvas, texture]);
+  }, [canvas, texture, material, isLight]);
 
   useEffect(() => {
     return () => {

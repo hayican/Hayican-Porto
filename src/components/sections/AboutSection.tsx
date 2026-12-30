@@ -80,7 +80,12 @@ function applySphericalBeat(
 }
 
 export function AboutSection() {
-  const { reducedMotion, hoveredStackId, aboutVortexActive } = useSceneUI();
+  const { reducedMotion, hoveredStackId, aboutVortexActive, theme } =
+    useSceneUI();
+  const isLight = theme === "light";
+  const editorialShadow = isLight
+    ? ""
+    : "[text-shadow:0_6px_28px_rgba(6,17,25,0.85)]";
   const resumeHref = profile.resumeUrl?.trim();
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -353,7 +358,9 @@ export function AboutSection() {
             <g
               mask="url(#about-grid-mask)"
               fill="none"
-              stroke="rgba(247, 250, 252, 0.05)"
+              stroke={
+                isLight ? "rgba(16, 44, 64, 0.09)" : "rgba(247, 250, 252, 0.05)"
+              }
               strokeWidth="1"
             >
               {MERIDIAN_X.map((x) => {
@@ -384,7 +391,10 @@ export function AboutSection() {
           >
             <h2
               id="about-heading"
-              className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)] [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+              className={[
+                "font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)]",
+                editorialShadow,
+              ].join(" ")}
             >
               ABOUT
             </h2>
@@ -400,7 +410,10 @@ export function AboutSection() {
             {LEFT_LINES.map((line) => (
               <span
                 key={line}
-                className="about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+                className={[
+                  "about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform",
+                  editorialShadow,
+                ].join(" ")}
               >
                 {line}
               </span>
@@ -417,7 +430,10 @@ export function AboutSection() {
             {RIGHT_LINES.map((line) => (
               <span
                 key={line}
-                className="about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform [text-shadow:0_6px_28px_rgba(6,17,25,0.85)]"
+                className={[
+                  "about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform",
+                  editorialShadow,
+                ].join(" ")}
               >
                 {line}
               </span>
@@ -432,7 +448,7 @@ export function AboutSection() {
             role="status"
             aria-live="polite"
             className={[
-              "pointer-events-none fixed top-0 left-0 z-40 w-max max-w-xs rounded-xl border border-[var(--border-strong)] bg-[var(--bg-void)]/90 px-4 py-3 backdrop-blur-md transition-opacity duration-150 will-change-transform",
+              "pointer-events-none fixed top-0 left-0 z-40 w-max max-w-xs rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-4 py-3 shadow-lg backdrop-blur-md transition-opacity duration-150 will-change-transform",
               hoveredStack ? "opacity-100" : "opacity-0",
             ].join(" ")}
           >
@@ -464,7 +480,7 @@ export function AboutSection() {
                 target="_blank"
                 rel="noopener noreferrer"
                 download
-                className="pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+                className="pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--border-accent)]"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Download Resume</span>
@@ -508,7 +524,9 @@ export function AboutSection() {
                     className={[
                       "inline-flex min-h-11 items-center rounded-full border px-3.5 font-mono text-xs transition-colors duration-200",
                       isSelected
-                        ? "border-[var(--border-accent)] bg-[var(--bg-surface-hover)] text-[var(--accent-lime)]"
+                        ? isLight
+                          ? "border-[var(--border-accent)] bg-[var(--accent-lime)] text-[var(--accent-lime-text)]"
+                          : "border-[var(--border-accent)] bg-[var(--bg-surface-hover)] text-[var(--accent-lime)]"
                         : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)] hover:border-[var(--border-strong)]",
                     ].join(" ")}
                   >
@@ -527,7 +545,14 @@ export function AboutSection() {
                   <span className="font-display text-base font-bold uppercase text-[var(--text-primary)]">
                     {selectedMobileStack.name}
                   </span>
-                  <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
+                  <span
+                    className={[
+                      "font-mono text-xs tracking-[0.12em] uppercase",
+                      isLight
+                        ? "text-[var(--text-muted)]"
+                        : "text-[var(--accent-lime)]",
+                    ].join(" ")}
+                  >
                     {selectedMobileStack.category}
                   </span>
                 </div>
@@ -545,7 +570,7 @@ export function AboutSection() {
                 target="_blank"
                 rel="noopener noreferrer"
                 download
-                className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+                className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--border-accent)]"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Download Resume</span>
