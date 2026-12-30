@@ -49,69 +49,52 @@ const VERTEX_SHADER = /* glsl */ `
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uBackTex;
   uniform vec2 uResolution;
-  uniform float uTime;
+  uniform float uIsLight;
   varying vec3 vViewNormal;
   varying vec3 vViewPos;
-
-  vec3 sampleSplit(vec2 baseUv, vec2 refractBase, vec2 blurOffset) {
-    vec2 uvR = clamp(baseUv + refractBase * 1.28 + blurOffset, vec2(0.002), vec2(0.998));
-    vec2 uvG = clamp(baseUv + refractBase * 1.00 + blurOffset, vec2(0.002), vec2(0.998));
-    vec2 uvB = clamp(baseUv + refractBase * 0.72 + blurOffset, vec2(0.002), vec2(0.998));
-    return vec3(
-      texture2D(uBackTex, uvR).r,
-      texture2D(uBackTex, uvG).g,
-      texture2D(uBackTex, uvB).b
-    );
-  }
 
   void main() {
     vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
     vec3 N = normalize(vViewNormal);
     vec3 V = normalize(vViewPos);
-    float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.4);
 
-    // Normal-driven refraction + 9-tap frosted disc blur with RGB cassette/CD prism split
-    vec2 refractBase = N.xy * 0.042;
+    // Clean 9-tap frosted blur on single refracted UV (zero RGB split / rainbow)
+    vec2 refractUv = screenUv + N.xy * 0.024;
     float r = 0.012;
-    vec3 blurred = sampleSplit(screenUv, refractBase, vec2(0.0, 0.0)) * 2.0;
-    blurred += sampleSplit(screenUv, refractBase, vec2(r, 0.0));
-    blurred += sampleSplit(screenUv, refractBase, vec2(-r, 0.0));
-    blurred += sampleSplit(screenUv, refractBase, vec2(0.0, r));
-    blurred += sampleSplit(screenUv, refractBase, vec2(0.0, -r));
-    blurred += sampleSplit(screenUv, refractBase, vec2(r * 0.707, r * 0.707));
-    blurred += sampleSplit(screenUv, refractBase, vec2(-r * 0.707, r * 0.707));
-    blurred += sampleSplit(screenUv, refractBase, vec2(r * 0.707, -r * 0.707));
-    blurred += sampleSplit(screenUv, refractBase, vec2(-r * 0.707, -r * 0.707));
+    vec3 blurred = texture2D(uBackTex, clamp(refractUv, vec2(0.002), vec2(0.998))).rgb * 2.0;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(r, 0.0), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(-r, 0.0), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(0.0, r), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(0.0, -r), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(r * 0.707, r * 0.707), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(-r * 0.707, r * 0.707), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(r * 0.707, -r * 0.707), vec2(0.002), vec2(0.998))).rgb;
+    blurred += texture2D(uBackTex, clamp(refractUv + vec2(-r * 0.707, -r * 0.707), vec2(0.002), vec2(0.998))).rgb;
     blurred /= 10.0;
 
-    // Color inversion automatically flips light/dark backdrop & HAYICAN wordmark
-    vec3 invBg = clamp(vec3(1.0) - blurred, 0.0, 1.0);
+    float invLuma = clamp(1.0 - dot(blurred, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 
-    // CD/cassette thin-film rainbow iridescence + crisp specular sheen
-    vec3 rainbow =
-      0.5 +
-      0.5 *
-        cos(
-          6.28318 *
-            (fresnel * 1.35 + N.y * 0.55 + N.x * 0.35 + uTime * 0.08 + vec3(0.0, 0.33, 0.67))
-        );
+    // 3D directional lighting for sculpted volume
+    vec3 L = normalize(vec3(0.45, 0.75, 0.6));
+    float diffuse = 0.55 + 0.45 * max(dot(N, L), 0.0);
+    float spec = pow(max(dot(reflect(-L, N), V), 0.0), 32.0) * 0.22;
 
-    vec3 keyL = normalize(vec3(-0.55, 0.65, 0.75));
-    vec3 keyH = normalize(keyL + V);
-    float spec = pow(max(dot(N, keyH), 0.0), 48.0);
+    // Dark mode: cool frosted-slate pearl body (< 0.88 bloom) + deep charcoal inverted text
+    vec3 darkCol = mix(vec3(0.018, 0.028, 0.040), vec3(0.46, 0.52, 0.57), invLuma) * diffuse;
+    darkCol = min(darkCol + vec3(0.969, 0.980, 0.988) * spec, vec3(0.84));
 
-    vec3 fillL = normalize(vec3(0.65, -0.3, 0.6));
-    vec3 fillH = normalize(fillL + V);
-    float spec2 = pow(max(dot(N, fillH), 0.0), 28.0);
+    // Light mode: sculpted obsidian-navy body + soft glowing white inverted text
+    vec3 lightBase = mix(vec3(0.014, 0.036, 0.062), vec3(0.82, 0.87, 0.90), invLuma);
+    float lightShade = mix(diffuse, 0.85 + 0.15 * diffuse, smoothstep(0.25, 0.75, invLuma));
+    vec3 lightCol = lightBase * lightShade + vec3(0.969, 0.980, 0.988) * spec;
 
-    // Mix iridescence so rainbow stays visible on bright inverted white glass too
-    float iridAmt = clamp(0.24 * fresnel + 0.14 * spec, 0.0, 0.65);
-    vec3 col = mix(invBg, rainbow, iridAmt);
-    col += vec3(0.969, 0.980, 0.988) * (spec * 0.22 + spec2 * 0.1);
+    vec3 col = mix(darkCol, lightCol, uIsLight);
 
-    // Signature #CBFF00 grazing rim accent
-    vec3 lime = vec3(0.796, 1.0, 0.0);
-    col = mix(col, lime, clamp(0.32 * pow(fresnel, 3.0), 0.0, 0.6));
+    // Mode-specific neon rim: #0F85FF navy-blue (dark) / #CBFF00 yellow-lime (light)
+    float rim = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.5);
+    vec3 rimCol = mix(vec3(0.06, 0.52, 1.0), vec3(0.796, 1.0, 0.0), uIsLight);
+    float rimAmt = clamp(rim * mix(0.85, 0.88, uIsLight), 0.0, 0.92);
+    col = mix(col, rimCol, rimAmt);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -147,6 +130,7 @@ export function LiquidSculpture() {
           uTime: { value: 0 },
           uPointer: { value: new THREE.Vector2(0, 0) },
           uReduced: { value: 0 },
+          uIsLight: { value: 0 },
         },
         transparent: false,
         depthWrite: true,
@@ -236,6 +220,7 @@ export function LiquidSculpture() {
     material.uniforms.uTime.value = state.clock.elapsedTime;
     material.uniforms.uPointer.value.set(sceneMotion.pointerX, sceneMotion.pointerY);
     material.uniforms.uReduced.value = isReduced ? 1 : 0;
+    material.uniforms.uIsLight.value = currentUI.theme === "light" ? 1 : 0;
   });
 
   if (!geometry) return null;
