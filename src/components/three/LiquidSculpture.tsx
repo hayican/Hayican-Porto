@@ -1,49 +1,130 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { MeshTransmissionMaterial, useGLTF } from "@react-three/drei";
+import { useFBO, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import {
-  getSceneUIState,
-  sceneMotion,
-  subscribeSceneUI,
-} from "@/lib/sceneState";
+import { getSceneUIState, sceneMotion } from "@/lib/sceneState";
 
 const MODEL_PATH = "/models/liquid-sculpture.glb";
 
-const RIM_VERTEX_SHADER = /* glsl */ `
-  varying vec3 vNormalView;
+const VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform vec2 uPointer;
+  uniform float uReduced;
+  varying vec3 vViewNormal;
   varying vec3 vViewPos;
+
   void main() {
-    vNormalView = normalize(normalMatrix * normal);
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    float motion = 1.0 - uReduced;
+    vec3 p = position;
+
+    // 4D smooth organic breathing + localized pointer ripple
+    float waveA = sin(p.y * 2.2 + uTime * 1.15) * cos(p.x * 1.8 - uTime * 0.85);
+    float waveB = sin(p.z * 3.1 + p.y * 1.6 + uTime * 1.45);
+    float breathe = (waveA * 0.022 + waveB * 0.012) * motion;
+    float ripple =
+      sin((p.x - uPointer.x * 1.4) * 3.0 + (p.y - uPointer.y * 1.4) * 2.6 - uTime * 2.1) *
+      0.014 *
+      motion;
+    p += normal * (breathe + ripple);
+
+    vec3 bentNormal = normalize(
+      normal +
+        vec3(
+          cos(p.y * 2.2 + uTime * 1.15) * 0.06,
+          sin(p.x * 1.8 - uTime * 0.85) * 0.06,
+          0.0
+        ) *
+          motion
+    );
+
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    vViewNormal = normalize(normalMatrix * bentNormal);
     vViewPos = -mvPos.xyz;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
 
-const RIM_FRAGMENT_SHADER = /* glsl */ `
-  uniform float uIntensity;
-  uniform float uIsLight;
-  varying vec3 vNormalView;
+const FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uBackTex;
+  uniform vec2 uResolution;
+  uniform float uTime;
+  varying vec3 vViewNormal;
   varying vec3 vViewPos;
+
+  vec3 sampleSplit(vec2 baseUv, vec2 refractBase, vec2 blurOffset) {
+    vec2 uvR = clamp(baseUv + refractBase * 1.28 + blurOffset, vec2(0.002), vec2(0.998));
+    vec2 uvG = clamp(baseUv + refractBase * 1.00 + blurOffset, vec2(0.002), vec2(0.998));
+    vec2 uvB = clamp(baseUv + refractBase * 0.72 + blurOffset, vec2(0.002), vec2(0.998));
+    return vec3(
+      texture2D(uBackTex, uvR).r,
+      texture2D(uBackTex, uvG).g,
+      texture2D(uBackTex, uvB).b
+    );
+  }
+
   void main() {
-    vec3 n = normalize(vNormalView);
-    vec3 v = normalize(vViewPos);
-    float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.6) * uIntensity;
+    vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+    vec3 N = normalize(vViewNormal);
+    vec3 V = normalize(vViewPos);
+    float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.4);
+
+    // Normal-driven refraction + 9-tap frosted disc blur with RGB cassette/CD prism split
+    vec2 refractBase = N.xy * 0.042;
+    float r = 0.012;
+    vec3 blurred = sampleSplit(screenUv, refractBase, vec2(0.0, 0.0)) * 2.0;
+    blurred += sampleSplit(screenUv, refractBase, vec2(r, 0.0));
+    blurred += sampleSplit(screenUv, refractBase, vec2(-r, 0.0));
+    blurred += sampleSplit(screenUv, refractBase, vec2(0.0, r));
+    blurred += sampleSplit(screenUv, refractBase, vec2(0.0, -r));
+    blurred += sampleSplit(screenUv, refractBase, vec2(r * 0.707, r * 0.707));
+    blurred += sampleSplit(screenUv, refractBase, vec2(-r * 0.707, r * 0.707));
+    blurred += sampleSplit(screenUv, refractBase, vec2(r * 0.707, -r * 0.707));
+    blurred += sampleSplit(screenUv, refractBase, vec2(-r * 0.707, -r * 0.707));
+    blurred /= 10.0;
+
+    // Color inversion automatically flips light/dark backdrop & HAYICAN wordmark
+    vec3 invBg = clamp(vec3(1.0) - blurred, 0.0, 1.0);
+
+    // CD/cassette thin-film rainbow iridescence + crisp specular sheen
+    vec3 rainbow =
+      0.5 +
+      0.5 *
+        cos(
+          6.28318 *
+            (fresnel * 1.35 + N.y * 0.55 + N.x * 0.35 + uTime * 0.08 + vec3(0.0, 0.33, 0.67))
+        );
+
+    vec3 keyL = normalize(vec3(-0.55, 0.65, 0.75));
+    vec3 keyH = normalize(keyL + V);
+    float spec = pow(max(dot(N, keyH), 0.0), 48.0);
+
+    vec3 fillL = normalize(vec3(0.65, -0.3, 0.6));
+    vec3 fillH = normalize(fillL + V);
+    float spec2 = pow(max(dot(N, fillH), 0.0), 28.0);
+
+    // Mix iridescence so rainbow stays visible on bright inverted white glass too
+    float iridAmt = clamp(0.24 * fresnel + 0.14 * spec, 0.0, 0.65);
+    vec3 col = mix(invBg, rainbow, iridAmt);
+    col += vec3(0.969, 0.980, 0.988) * (spec * 0.22 + spec2 * 0.1);
+
+    // Signature #CBFF00 grazing rim accent
     vec3 lime = vec3(0.796, 1.0, 0.0);
-    // Additive on dark bg, straight alpha on light bg so #CBFF00 does not wash to white
-    gl_FragColor = vec4(mix(lime * rim, lime, uIsLight), rim);
+    col = mix(col, lime, clamp(0.32 * pow(fresnel, 3.0), 0.0, 0.6));
+
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
 export function LiquidSculpture() {
   const groupRef = useRef<THREE.Group>(null);
+  const resolutionRef = useRef(new THREE.Vector2(1, 1));
   const { scene } = useGLTF(MODEL_PATH, true);
-  const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
-  const reduced = ui.reducedMotion;
-  const isLight = ui.theme === "light";
+  const fbo = useFBO(512, 512, {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+  });
 
   const geometry = useMemo(() => {
     let found: THREE.BufferGeometry | null = null;
@@ -55,34 +136,29 @@ export function LiquidSculpture() {
     return found;
   }, [scene]);
 
-  const rimMaterial = useMemo(
+  const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader: RIM_VERTEX_SHADER,
-        fragmentShader: RIM_FRAGMENT_SHADER,
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: FRAGMENT_SHADER,
         uniforms: {
-          uIntensity: { value: 0.78 },
-          uIsLight: { value: 0 },
+          uBackTex: { value: fbo.texture },
+          uResolution: { value: new THREE.Vector2(1, 1) },
+          uTime: { value: 0 },
+          uPointer: { value: new THREE.Vector2(0, 0) },
+          uReduced: { value: 0 },
         },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        transparent: false,
+        depthWrite: true,
       }),
-    []
+    [fbo.texture]
   );
 
   useEffect(() => {
-    rimMaterial.uniforms.uIntensity.value = isLight ? 0.75 : 0.78;
-    rimMaterial.uniforms.uIsLight.value = isLight ? 1 : 0;
-    rimMaterial.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
-    rimMaterial.needsUpdate = true;
-  }, [rimMaterial, isLight]);
-
-  useEffect(() => {
     return () => {
-      rimMaterial.dispose();
+      material.dispose();
     };
-  }, [rimMaterial]);
+  }, [material]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -135,7 +211,6 @@ export function LiquidSculpture() {
     const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
 
     const speed = isReduced ? 14 : dive > 0 ? 10 : 4.2;
-    group.visible = true;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);
     group.position.y = THREE.MathUtils.damp(group.position.y, targetY, speed, dt);
     group.position.z = THREE.MathUtils.damp(group.position.z, targetZ, speed, dt);
@@ -144,40 +219,30 @@ export function LiquidSculpture() {
 
     const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, speed, dt);
     group.scale.setScalar(nextScale);
+
+    // Capture backdrop scene into FBO with the sculpture hidden
+    const gl = state.gl;
+    const prevTarget = gl.getRenderTarget();
+    group.visible = false;
+    gl.setRenderTarget(fbo);
+    gl.render(state.scene, state.camera);
+    gl.setRenderTarget(prevTarget);
+    group.visible = true;
+
+    // Match drawingBuffer pixels 1:1 with gl_FragCoord.xy under DPR scaling
+    gl.getDrawingBufferSize(resolutionRef.current);
+    material.uniforms.uBackTex.value = fbo.texture;
+    material.uniforms.uResolution.value.copy(resolutionRef.current);
+    material.uniforms.uTime.value = state.clock.elapsedTime;
+    material.uniforms.uPointer.value.set(sceneMotion.pointerX, sceneMotion.pointerY);
+    material.uniforms.uReduced.value = isReduced ? 1 : 0;
   });
 
   if (!geometry) return null;
 
   return (
     <group ref={groupRef}>
-      <mesh name="LiquidSculpture" geometry={geometry}>
-        <MeshTransmissionMaterial
-          transmission={isLight ? 0.96 : 0.86}
-          opacity={1}
-          transparent={false}
-          roughness={isLight ? 0.28 : 0.22}
-          anisotropicBlur={0.35}
-          thickness={1.2}
-          ior={1.38}
-          chromaticAberration={0.035}
-          distortion={reduced ? 0 : 0.22}
-          distortionScale={0.35}
-          temporalDistortion={reduced ? 0 : 0.1}
-          color={isLight ? "#FFFFFF" : "#142C3D"}
-          attenuationColor={isLight ? "#DCEAF2" : "#0A1C29"}
-          attenuationDistance={isLight ? 6.5 : 2.4}
-          envMapIntensity={isLight ? 0.55 : 0.85}
-          samples={6}
-          resolution={512}
-          backside={false}
-        />
-      </mesh>
-      <mesh
-        geometry={geometry}
-        material={rimMaterial}
-        scale={1.003}
-        renderOrder={1}
-      />
+      <mesh name="LiquidSculpture" geometry={geometry} material={material} />
     </group>
   );
 }
