@@ -80,12 +80,7 @@ function applySphericalBeat(
 }
 
 export function AboutSection() {
-  const { reducedMotion, hoveredStackId, aboutVortexActive, theme } =
-    useSceneUI();
-  const isLight = theme === "light";
-  const editorialShadow = isLight
-    ? ""
-    : "[text-shadow:0_6px_28px_rgba(6,17,25,0.85)]";
+  const { reducedMotion, hoveredStackId, aboutVortexActive } = useSceneUI();
   const resumeHref = profile.resumeUrl?.trim();
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -358,9 +353,7 @@ export function AboutSection() {
             <g
               mask="url(#about-grid-mask)"
               fill="none"
-              stroke={
-                isLight ? "rgba(16, 44, 64, 0.09)" : "rgba(247, 250, 252, 0.05)"
-              }
+              stroke="rgba(16, 44, 64, 0.09)"
               strokeWidth="1"
             >
               {MERIDIAN_X.map((x) => {
@@ -391,10 +384,7 @@ export function AboutSection() {
           >
             <h2
               id="about-heading"
-              className={[
-                "font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)]",
-                editorialShadow,
-              ].join(" ")}
+              className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-none tracking-[-0.03em] uppercase text-[var(--text-primary)]"
             >
               ABOUT
             </h2>
@@ -410,10 +400,7 @@ export function AboutSection() {
             {LEFT_LINES.map((line) => (
               <span
                 key={line}
-                className={[
-                  "about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform",
-                  editorialShadow,
-                ].join(" ")}
+                className="about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform"
               >
                 {line}
               </span>
@@ -430,10 +417,7 @@ export function AboutSection() {
             {RIGHT_LINES.map((line) => (
               <span
                 key={line}
-                className={[
-                  "about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform",
-                  editorialShadow,
-                ].join(" ")}
+                className="about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform"
               >
                 {line}
               </span>
@@ -524,9 +508,7 @@ export function AboutSection() {
                     className={[
                       "inline-flex min-h-11 items-center rounded-full border px-3.5 font-mono text-xs transition-colors duration-200",
                       isSelected
-                        ? isLight
-                          ? "border-[var(--border-accent)] bg-[var(--accent-lime)] text-[var(--accent-lime-text)]"
-                          : "border-[var(--border-accent)] bg-[var(--bg-surface-hover)] text-[var(--accent-lime)]"
+                        ? "border-[var(--border-accent)] bg-[var(--accent-lime)] text-[var(--accent-lime-text)]"
                         : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)] hover:border-[var(--border-strong)]",
                     ].join(" ")}
                   >
@@ -545,14 +527,7 @@ export function AboutSection() {
                   <span className="font-display text-base font-bold uppercase text-[var(--text-primary)]">
                     {selectedMobileStack.name}
                   </span>
-                  <span
-                    className={[
-                      "font-mono text-xs tracking-[0.12em] uppercase",
-                      isLight
-                        ? "text-[var(--text-muted)]"
-                        : "text-[var(--accent-lime)]",
-                    ].join(" ")}
-                  >
+                  <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-muted)]">
                     {selectedMobileStack.category}
                   </span>
                 </div>

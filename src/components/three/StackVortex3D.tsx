@@ -1,19 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { stackItems } from "@/data/profile";
-import {
-  getSceneUIState,
-  sceneMotion,
-  setSceneUIState,
-  subscribeSceneUI,
-} from "@/lib/sceneState";
+import { getSceneUIState, sceneMotion, setSceneUIState } from "@/lib/sceneState";
 
-function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boolean) {
-  const holeColor = isLight ? "#FFFFFF" : "#091824";
-  const monoColor = isLight ? "#102C40" : "#FFFFFF";
+function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
   ctx.save();
   ctx.translate(128, 128);
   ctx.lineCap = "round";
@@ -39,7 +32,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
       ctx.quadraticCurveTo(-68, 30, -66, 18);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = holeColor;
+      ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
       ctx.arc(34, 32, 4.5, 0, Math.PI * 2);
       ctx.fill();
@@ -86,7 +79,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
       const expoPath = new Path2D(
         "M0 20.43c.24.46.79 1.07 1.38 1.24.6.17 1.72-.16 2.13-.77.41-.61 7.64-11.98 8.05-12.56.41-.58.78-.61 1.19 0 .41.61 7.64 11.95 8.05 12.56.41.61 1.53.94 2.13.77.59-.17 1.14-.78 1.38-1.24.25-.46.19-1.25-.05-1.74-.24-.49-8.89-15.48-9.37-16.19-.48-.71-1.15-1.08-1.89-1.08h-2c-.74 0-1.41.37-1.89 1.08-.48.71-9.13 15.7-9.37 16.19-.24.49-.3 1.28-.05 1.74z"
       );
-      ctx.fillStyle = monoColor;
+      ctx.fillStyle = "#102C40";
       ctx.fill(expoPath);
       break;
     }
@@ -124,7 +117,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = holeColor;
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 9;
       ctx.beginPath();
       ctx.moveTo(-22, 24);
@@ -204,7 +197,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
       ctx.beginPath();
       ctx.ellipse(0, 0, 72, 42, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.18)" : "rgba(255, 255, 255, 0.45)";
+      ctx.strokeStyle = "rgba(16, 44, 64, 0.18)";
       ctx.lineWidth = 4;
       ctx.stroke();
 
@@ -359,7 +352,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
       // Official Three.js equilateral triangle (-15 deg tilt) subdivided 4x4 (16 tris)
       ctx.save();
       ctx.translate(-6, -6);
-      ctx.strokeStyle = monoColor;
+      ctx.strokeStyle = "#102C40";
       ctx.lineWidth = 7;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -397,40 +390,20 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
     }
 
     case "nextjs": {
-      if (isLight) {
-        ctx.strokeStyle = "#102C40";
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(0, 0, 58, 0, Math.PI * 2);
-        ctx.stroke();
+      ctx.strokeStyle = "#102C40";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 58, 0, Math.PI * 2);
+      ctx.stroke();
 
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(-24, 28);
-        ctx.lineTo(-24, -28);
-        ctx.lineTo(34, 44);
-        ctx.moveTo(24, -28);
-        ctx.lineTo(24, 12);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = "#000000";
-        ctx.beginPath();
-        ctx.arc(0, 0, 60, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        ctx.strokeStyle = "#FFFFFF";
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(-24, 28);
-        ctx.lineTo(-24, -28);
-        ctx.lineTo(34, 44);
-        ctx.moveTo(24, -28);
-        ctx.lineTo(24, 12);
-        ctx.stroke();
-      }
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-24, 28);
+      ctx.lineTo(-24, -28);
+      ctx.lineTo(34, 44);
+      ctx.moveTo(24, -28);
+      ctx.lineTo(24, 12);
+      ctx.stroke();
       break;
     }
 
@@ -512,7 +485,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
     }
 
     default: {
-      ctx.strokeStyle = monoColor;
+      ctx.strokeStyle = "#102C40";
       ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.arc(0, 0, 42, 0, Math.PI * 2);
@@ -524,7 +497,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string, isLight: boole
   ctx.restore();
 }
 
-function createLogoTileTexture(id: string, isLight: boolean): THREE.CanvasTexture {
+function createLogoTileTexture(id: string): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -534,20 +507,19 @@ function createLogoTileTexture(id: string, isLight: boolean): THREE.CanvasTextur
   if (ctx) {
     ctx.clearRect(0, 0, size, size);
 
-    // Crisp rounded glass tile adapted to theme
+    // Crisp light frosted-glass rounded tile
     const pad = 10;
     const radius = 38;
     ctx.beginPath();
     ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, radius);
-    ctx.fillStyle = isLight ? "rgba(255, 255, 255, 0.92)" : "rgba(9, 24, 36, 0.88)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
     ctx.fill();
 
-    // Subtle hairline border
-    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.18)" : "rgba(247, 250, 252, 0.18)";
+    ctx.strokeStyle = "rgba(16, 44, 64, 0.18)";
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    drawBrandMark(ctx, id, isLight);
+    drawBrandMark(ctx, id);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -667,8 +639,6 @@ const EMBER_FRAGMENT_SHADER = /* glsl */ `
 
 export function StackVortex3D() {
   const { size } = useThree();
-  const uiState = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
-  const isLight = uiState.theme === "light";
   const groupRef = useRef<THREE.Group>(null);
   const itemGroupRefs = useRef<(THREE.Group | null)[]>([]);
   const pointsRef = useRef<THREE.Points>(null);
@@ -699,17 +669,16 @@ export function StackVortex3D() {
 
   const textures = useMemo(() => {
     if (typeof document === "undefined") return [];
-    return stackItems.map((item) => createLogoTileTexture(item.id, isLight));
-  }, [isLight]);
+    return stackItems.map((item) => createLogoTileTexture(item.id));
+  }, []);
 
   const tileMaterials = useMemo(() => {
-    if (typeof document === "undefined") return [];
-    return stackItems.map((_, idx) =>
+    return textures.map((tex, idx) =>
       new THREE.ShaderMaterial({
         vertexShader: BURN_VERTEX_SHADER,
         fragmentShader: BURN_FRAGMENT_SHADER,
         uniforms: {
-          uMap: { value: null },
+          uMap: { value: tex },
           uOpacity: { value: 0 },
           uBurn: { value: 0 },
           uSeed: { value: ((idx * 0.3719) % 1) + 0.13 },
@@ -719,13 +688,7 @@ export function StackVortex3D() {
         side: THREE.DoubleSide,
       })
     );
-  }, []);
-
-  useEffect(() => {
-    tileMaterials.forEach((mat, idx) => {
-      mat.uniforms.uMap.value = textures[idx] ?? null;
-    });
-  }, [tileMaterials, textures]);
+  }, [textures]);
 
   const particleData = useMemo(() => {
     const total = stackItems.length * PARTICLES_PER_TILE;

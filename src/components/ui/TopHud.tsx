@@ -1,18 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
 import { profile } from "@/data/profile";
-import {
-  setSceneUIState,
-  type SectionId,
-  type ThemeMode,
-} from "@/lib/sceneState";
+import type { SectionId } from "@/lib/sceneState";
 import { useSceneUI } from "./useSceneUI";
-
-const THEME_STORAGE_KEY = "hayican-theme";
 
 const NAV_ITEMS: { id: SectionId; label: string; href: string }[] = [
   { id: "about", label: "About", href: "/#about" },
@@ -22,32 +14,8 @@ const NAV_ITEMS: { id: SectionId; label: string; href: string }[] = [
 
 export function TopHud() {
   const pathname = usePathname();
-  const { activeSection, activeRoute, reducedMotion, theme } = useSceneUI();
+  const { activeSection, activeRoute, reducedMotion } = useSceneUI();
   const isHome = pathname === "/";
-  const isLight = theme === "light";
-
-  useEffect(() => {
-    let mode: ThemeMode = "dark";
-    try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === "light" || saved === "dark") mode = saved;
-    } catch {
-      // Ignore storage access errors in restricted contexts.
-    }
-    document.documentElement.dataset.theme = mode;
-    setSceneUIState({ theme: mode });
-  }, []);
-
-  function handleToggleTheme() {
-    const next: ThemeMode = theme === "dark" ? "light" : "dark";
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage access errors in restricted contexts.
-    }
-    document.documentElement.dataset.theme = next;
-    setSceneUIState({ theme: next });
-  }
 
   function handleSectionClick(
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -92,7 +60,7 @@ export function TopHud() {
                 cy="9"
                 r="2.75"
                 fill="var(--accent-lime)"
-                stroke={isLight ? "var(--text-primary)" : "none"}
+                stroke="var(--text-primary)"
                 strokeWidth="0.75"
               />
             </svg>
@@ -102,10 +70,10 @@ export function TopHud() {
           </Link>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-3 sm:gap-6">
+        <div className="pointer-events-auto flex items-center gap-4 sm:gap-7">
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-3.5 sm:gap-6"
+            className="flex items-center gap-4 sm:gap-6"
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
@@ -127,9 +95,7 @@ export function TopHud() {
                     className={[
                       "pb-0.5 transition-colors duration-200",
                       isActive
-                        ? isLight
-                          ? "border-b border-dotted border-[var(--text-primary)]"
-                          : "border-b border-dotted border-[var(--accent-lime)]"
+                        ? "border-b border-dotted border-[var(--text-primary)]"
                         : "border-b border-transparent",
                     ].join(" ")}
                   >
@@ -140,33 +106,12 @@ export function TopHud() {
             })}
           </nav>
 
-          <button
-            type="button"
-            onClick={handleToggleTheme}
-            aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
-            aria-pressed={isLight}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 font-mono text-xs tracking-[0.14em] uppercase text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--text-primary)] sm:min-w-0"
-          >
-            {isLight ? (
-              <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline">{isLight ? "Light" : "Dark"}</span>
-          </button>
-
           <Link
             href="/#contact"
             onClick={(e) => handleSectionClick(e, "contact")}
             className="hidden min-h-11 items-center font-mono text-xs font-medium tracking-[0.14em] uppercase transition-opacity duration-200 hover:opacity-85 md:inline-flex"
           >
-            <span
-              className={
-                isLight
-                  ? "rounded-full border border-[var(--border-subtle)] bg-[var(--accent-lime)] px-3.5 py-1.5 text-[var(--accent-lime-text)]"
-                  : "text-[var(--accent-lime)]"
-              }
-            >
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--accent-lime)] px-3.5 py-1.5 text-[var(--accent-lime-text)]">
               Let&apos;s Talk
             </span>
           </Link>

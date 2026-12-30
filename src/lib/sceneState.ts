@@ -39,7 +39,7 @@ let uiState: SceneUIState = {
   hoveredStackId: null,
   aboutVortexActive: false,
   activeRoute: "home",
-  theme: "dark",
+  theme: "light",
   reducedMotion: false,
   loadProgress: 0,
   isLoaded: false,
