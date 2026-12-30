@@ -59,23 +59,29 @@ export const projects: ProjectItem[] = [
   },
   {
     id: "02",
-    slug: "kinetik-type-specimen",
-    title: "Kinetik Type Specimen",
-    category: "Web",
-    role: "Frontend Engineer",
-    year: 2025,
+    slug: "xpact",
+    title: "XPact",
+    category: "Fullstack",
+    role: "Fullstack Developer",
+    year: 2026,
     summary:
-      "Interactive type specimen site for an independent foundry, built around a real-time WebGL glyph viewer.",
+      "Gamified quest platform connecting vocational students (SMK) with local SMEs (UMKM) to complete real-world design, web, and video briefs while earning XP and verified portfolios.",
     challenge:
-      "Static specimen pages could not show how a typeface behaves in motion. The foundry wanted a fast, accessible site where visitors could test weights and inspect letterforms in 3D without leaving the page.",
+      "Vocational students lacked structured real-world client briefs, while local SMEs struggled to afford digital assets. The platform needed role-separated workflows for students and SMEs, reliable submission tracking, and motivating XP progression.",
     solution: [
-      "Rendered variable font outlines as a custom WebGL mesh with adjustable weight and optical size controls.",
-      "Kept the specimen page static and crawlable, hydrating the 3D viewer only on capable devices.",
-      "Implemented keyboard controls, reduced-motion fallbacks, and a license checkout flow.",
+      "Built the Next.js App Router frontend and backend API with role-based JWT authentication (jose + bcryptjs) for student and UMKM accounts.",
+      "Modeled quests, submissions, reviews, and XP leaderboards in Prisma ORM so approved deliverables automatically convert into student portfolio entries.",
+      "Added interactive XP simulation, live demo workspaces, and real-time quest notifications powered by Pusher and Framer Motion.",
     ],
-    stack: ["Next.js", "Three.js", "GLSL", "GSAP", "TypeScript", "Tailwind CSS"],
-    mockup: {},
-    links: {},
+    stack: ["Next.js", "TypeScript", "Prisma", "Tailwind CSS", "Framer Motion", "Pusher", "JWT"],
+    mockup: {
+      cover: "/projects/xpact.png",
+      gallery: ["/projects/xpact-workspace.png"],
+    },
+    links: {
+      live: "https://fictpactcup-fsociety.vercel.app",
+      repo: "https://github.com/hayican/FICTPACTCUP-Fsociety",
+    },
   },
   {
     id: "03",
