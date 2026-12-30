@@ -12,13 +12,14 @@ import {
   subscribeSceneUI,
 } from "@/lib/sceneState";
 
-const COLS = 5;
+const COLS = 4;
 const ROWS = 3;
-const TILE_SIZE = 2.02;
-const GAP = 0.04;
+const TILE_SIZE = 1.18;
+const GAP = 0.08;
 const STEP = TILE_SIZE + GAP;
 const SPAN_X = COLS * STEP;
 const SPAN_Y = ROWS * STEP;
+const REST_Z = 1.35;
 
 // Concave inward curvature: outer edges pull toward viewer (+Z)
 const CURVE_X = 0.095;
@@ -411,14 +412,23 @@ interface GridTileSlot {
   projectIndex: number;
 }
 
+// Deterministic 4x3 (12 tiles): each of the 6 projects appears EXACTLY twice,
+// with zero horizontal or vertical adjacency (including wrap-around edges).
+const SHUFFLED_INDICES = [
+  0, 3, 1, 4,
+  2, 5, 0, 3,
+  4, 1, 5, 2,
+];
+
 const GRID_SLOTS: GridTileSlot[] = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
+    const idx = r * COLS + c;
     GRID_SLOTS.push({
       key: `${r}-${c}`,
       baseX: (c - (COLS - 1) / 2) * STEP,
       baseY: (r - (ROWS - 1) / 2) * STEP,
-      projectIndex: (r * COLS + c) % projects.length,
+      projectIndex: SHUFFLED_INDICES[idx] % projects.length,
     });
   }
 }
@@ -442,11 +452,13 @@ export function ProjectStage3D() {
     distance: 0,
   });
 
-  const isActive =
+  const inWorkWindow =
     ui.activeRoute === "home" &&
-    ui.activeSection === "work" &&
+    ui.activeSection !== "contact" &&
     ui.workViewMode === "3d" &&
     size.width >= 768;
+
+  const isActive = inWorkWindow;
 
   const geometry = useMemo(() => new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE, 18, 18), []);
 
@@ -538,6 +550,7 @@ export function ProjectStage3D() {
     const dom = gl.domElement;
 
     const onPointerDown = (e: PointerEvent) => {
+      if (sceneMotion.workEnter <= 0.55) return;
       dragRef.current.active = true;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
@@ -581,11 +594,19 @@ export function ProjectStage3D() {
     if (!stage) return;
 
     const dt = Math.min(delta, 0.05);
-    const speed = ui.reducedMotion ? 14 : 6.0;
-    const targetFade = isActive ? 1 : 0;
+    const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
+    const rawReveal = THREE.MathUtils.clamp((workEnter - 0.22) / 0.68, 0, 1);
+    const targetFade = inWorkWindow ? rawReveal : 0;
+
+    const speed = ui.reducedMotion ? 14 : 6.5;
     fadeRef.current = THREE.MathUtils.damp(fadeRef.current, targetFade, speed, dt);
     stage.visible = fadeRef.current > 0.01;
     if (!stage.visible) return;
+
+    // Portal emergence behind the diving H: glide Z -4.2 -> REST_Z, scale 0.72 -> 1.0
+    const rEased = 1 - Math.pow(1 - fadeRef.current, 3);
+    stage.position.z = THREE.MathUtils.lerp(-4.2, REST_Z, rEased);
+    stage.scale.setScalar(THREE.MathUtils.lerp(0.72, 1.0, rEased));
 
     // Inertia decay when released
     if (!dragRef.current.active) {
@@ -596,12 +617,16 @@ export function ProjectStage3D() {
       panRef.current.vy *= friction;
     }
 
-    const scrollDriftX = (sceneMotion.workProgress - 0.5) * -1.4;
-    const parallaxX = ui.reducedMotion ? 0 : -sceneMotion.pointerX * 0.24;
-    const parallaxY = ui.reducedMotion ? 0 : -sceneMotion.pointerY * 0.16;
+    // Smooth scroll-linked horizontal + subtle vertical glide across the 4x3 concave dome
+    const scrollDriftX = (sceneMotion.workProgress - 0.5) * -3.6;
+    const scrollDriftY = Math.sin(sceneMotion.workProgress * Math.PI * 2) * 0.42;
+    const parallaxX = ui.reducedMotion ? 0 : -sceneMotion.pointerX * 0.2;
+    const parallaxY = ui.reducedMotion ? 0 : -sceneMotion.pointerY * 0.14;
 
     const offsetX = panRef.current.x + scrollDriftX + parallaxX;
-    const offsetY = panRef.current.y + parallaxY;
+    const offsetY = panRef.current.y + scrollDriftY + parallaxY;
+
+    const interactive = inWorkWindow && workEnter > 0.55;
 
     for (let i = 0; i < GRID_SLOTS.length; i++) {
       const mesh = meshRefs.current[i];
@@ -617,7 +642,7 @@ export function ProjectStage3D() {
       mat.uniforms.uTilePos.value.set(wx, wy);
       mat.uniforms.uFade.value = fadeRef.current;
 
-      const isHovered = isActive && hoveredSlotRef.current === i;
+      const isHovered = interactive && hoveredSlotRef.current === i;
       mat.uniforms.uHover.value = THREE.MathUtils.damp(
         mat.uniforms.uHover.value,
         isHovered ? 1 : 0,
@@ -642,7 +667,7 @@ export function ProjectStage3D() {
             geometry={geometry}
             material={materials[idx]}
             onPointerOver={(e) => {
-              if (!isActive) return;
+              if (!isActive || sceneMotion.workEnter <= 0.55) return;
               e.stopPropagation();
               hoveredSlotRef.current = idx;
               setSceneUIState({ hoveredProjectIndex: slot.projectIndex });
@@ -657,7 +682,7 @@ export function ProjectStage3D() {
               }
             }}
             onClick={(e) => {
-              if (!isActive || dragRef.current.distance >= 6) return;
+              if (!isActive || sceneMotion.workEnter <= 0.55 || dragRef.current.distance >= 6) return;
               e.stopPropagation();
               document.body.style.cursor = "auto";
               router.push(`/work/${project.slug}`);
