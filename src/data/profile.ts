@@ -102,12 +102,6 @@ export const stackItems: StackItem[] = [
     focus: "High-performance systems code, CLI tools, and memory-safe utilities.",
   },
   {
-    id: "blade",
-    name: "Blade",
-    category: "Frontend",
-    focus: "Clean server-rendered templates tightly integrated with Laravel.",
-  },
-  {
     id: "threejs",
     name: "Three.js",
     category: "3D & WebGL",
