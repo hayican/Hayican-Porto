@@ -1,5 +1,7 @@
 "use client";
 
+import { useSceneUI } from "./useSceneUI";
+
 const BLUR_STEPS = [
   { blur: "2px", stopA: "75%", stopB: "100%" },
   { blur: "6px", stopA: "52%", stopB: "82%" },
@@ -8,6 +10,15 @@ const BLUR_STEPS = [
 ] as const;
 
 export function ViewportEdgeBlur() {
+  const { theme } = useSceneUI();
+  const isLight = theme === "light";
+  const topFade = isLight
+    ? "linear-gradient(to bottom, rgba(247, 250, 252, 0.82) 0%, rgba(247, 250, 252, 0.28) 52%, transparent 100%)"
+    : "linear-gradient(to bottom, rgba(6, 17, 25, 0.72) 0%, rgba(10, 28, 41, 0.22) 52%, transparent 100%)";
+  const bottomFade = isLight
+    ? "linear-gradient(to top, rgba(247, 250, 252, 0.82) 0%, rgba(247, 250, 252, 0.28) 52%, transparent 100%)"
+    : "linear-gradient(to top, rgba(6, 17, 25, 0.72) 0%, rgba(10, 28, 41, 0.22) 52%, transparent 100%)";
+
   return (
     <>
       {/* Top progressive optical blur */}
@@ -30,7 +41,10 @@ export function ViewportEdgeBlur() {
             />
           );
         })}
-        <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-void)]/72 via-[var(--bg-base)]/22 to-transparent" />
+        <div
+          className="absolute inset-0"
+          style={{ backgroundImage: topFade }}
+        />
       </div>
 
       {/* Bottom progressive optical blur */}
@@ -53,7 +67,10 @@ export function ViewportEdgeBlur() {
             />
           );
         })}
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-void)]/72 via-[var(--bg-base)]/22 to-transparent" />
+        <div
+          className="absolute inset-0"
+          style={{ backgroundImage: bottomFade }}
+        />
       </div>
     </>
   );
