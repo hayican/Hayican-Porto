@@ -140,41 +140,47 @@ export function LiquidSculpture() {
       );
     }
 
-    const exitToWork =
-      currentUI.activeSection === "work" ||
-      currentUI.activeSection === "contact" ||
-      currentUI.activeRoute === "project" ||
-      sceneMotion.workProgress > 0.04;
-
     const heroP = THREE.MathUtils.clamp(sceneMotion.heroProgress, 0, 1);
     const aboutSpin = THREE.MathUtils.clamp(sceneMotion.aboutSpin, 0, 1);
     const aboutP = THREE.MathUtils.clamp(sceneMotion.aboutProgress, 0, 1);
-    const inAbout = !exitToWork && (currentUI.activeSection === "about" || aboutP > 0.001);
+    const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
+    const hardHide =
+      workEnter > 0.72 ||
+      currentUI.activeSection === "contact" ||
+      currentUI.activeRoute === "project";
 
-    // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
-    // Entering Work/Contact/Project: parallax UP (+2.6 Y), recede in Z (-6.0), shrink to 0.
-    let targetScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
-    let targetZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
-    const targetX = 0;
-
-    if (exitToWork) {
-      targetScale = 0;
-      targetZ = -6.0;
+    if (hardHide) {
+      group.visible = false;
+      return;
     }
 
+    const inAbout = currentUI.activeSection === "about" || aboutP > 0.001;
+    const diveEased = workEnter * workEnter * (3 - 2 * workEnter);
+
+    // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
+    // About -> Work: camera dive-through straight through the center gap of the H.
+    const baseScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
+    const baseZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
+    const targetScale = THREE.MathUtils.lerp(baseScale, 2.35, diveEased);
+    const targetZ = THREE.MathUtils.lerp(baseZ, 6.2, diveEased);
+    const targetX = 0;
+
     const floatY = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
-    const targetY = exitToWork ? 2.6 : floatY - (inAbout ? 0.06 : heroP * 0.12);
+    const baseY = floatY - (inAbout ? 0.06 : heroP * 0.12);
+    const targetY = THREE.MathUtils.lerp(baseY, 0, diveEased);
 
-    const pointerTiltY = reduced ? 0 : sceneMotion.pointerX * 0.26;
-    const pointerTiltX = reduced ? 0 : -sceneMotion.pointerY * 0.16;
-    const idleSpin = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14;
+    const pointerTiltY = reduced ? 0 : sceneMotion.pointerX * 0.26 * (1 - diveEased);
+    const pointerTiltX = reduced ? 0 : -sceneMotion.pointerY * 0.16 * (1 - diveEased);
+    const idleSpin = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14 * (1 - diveEased);
 
-    // One full 360-degree spin on entering /02 Capabilities + subtle follow spin during vortex
+    // One full 360-degree spin on entering /02 Capabilities + align straight front-on for dive
     const spinRadians = aboutSpin * Math.PI * 2 + sceneMotion.aboutVortex * 0.65;
-    const targetRotY = idleSpin + pointerTiltY + spinRadians;
-    const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14;
+    const frontAligned = Math.round(spinRadians / (Math.PI * 2)) * Math.PI * 2;
+    const targetRotY = idleSpin + pointerTiltY + THREE.MathUtils.lerp(spinRadians, frontAligned, diveEased);
+    const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
 
-    const speed = reduced ? 14 : exitToWork ? 6.2 : 4.2;
+    const speed = reduced ? 14 : workEnter > 0 ? 7.5 : 4.2;
+    group.visible = true;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);
     group.position.y = THREE.MathUtils.damp(group.position.y, targetY, speed, dt);
     group.position.z = THREE.MathUtils.damp(group.position.z, targetZ, speed, dt);
@@ -183,7 +189,6 @@ export function LiquidSculpture() {
 
     const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, speed, dt);
     group.scale.setScalar(nextScale);
-    group.visible = nextScale > 0.06;
   });
 
   if (!geometry) return null;

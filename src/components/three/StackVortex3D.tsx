@@ -592,30 +592,23 @@ export function StackVortex3D() {
     const dt = Math.min(delta, 0.05);
     const ui = getSceneUIState();
     const isDesktop = size.width >= 1024;
-    const exitToWork =
-      ui.activeSection === "work" ||
+    const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
+    const hardHide =
+      workEnter > 0.72 ||
       ui.activeSection === "contact" ||
-      ui.activeRoute === "project" ||
-      sceneMotion.workProgress > 0.03;
+      ui.activeRoute === "project";
 
     const rawTarget =
-      isDesktop && ui.activeRoute === "home" && !ui.reducedMotion && !exitToWork
+      isDesktop && ui.activeRoute === "home" && !ui.reducedMotion && !hardHide
         ? THREE.MathUtils.clamp(sceneMotion.aboutVortex, 0, 1)
         : 0;
 
-    // Parallax upward (+2.2 Y) & recede (-3.5 Z) when exiting into Work/Contact/Project
-    const exitSpeed = exitToWork ? 6.5 : 5.0;
-    group.position.y = THREE.MathUtils.damp(group.position.y, exitToWork ? 2.2 : 0, exitSpeed, dt);
-    group.position.z = THREE.MathUtils.damp(group.position.z, exitToWork ? -3.5 : 0, exitSpeed, dt);
+    group.position.y = 0;
+    group.position.z = 0;
 
-    progressRef.current = THREE.MathUtils.damp(
-      progressRef.current,
-      rawTarget,
-      exitToWork ? 6.5 : 5.5,
-      dt
-    );
+    progressRef.current = THREE.MathUtils.damp(progressRef.current, rawTarget, 5.5, dt);
     const v = progressRef.current;
-    group.visible = v > 0.015;
+    group.visible = !hardHide && v > 0.015;
 
     if (!group.visible) {
       if (hoveredIndexRef.current !== null || ui.hoveredStackId !== null) {
@@ -626,25 +619,27 @@ export function StackVortex3D() {
       return;
     }
 
-    if (exitToWork && (hoveredIndexRef.current !== null || ui.hoveredStackId !== null)) {
+    if (workEnter > 0.05 && (hoveredIndexRef.current !== null || ui.hoveredStackId !== null)) {
       hoveredIndexRef.current = null;
       document.body.style.cursor = "auto";
       setSceneUIState({ hoveredStackId: null });
     }
 
-    // Full stop on logo hover (0.0), proximity slowdown near vortex (0.25), normal drift (1.0)
+    // Full stop on logo hover (0.0), proximity slowdown near vortex (0.25), normal calm drift (1.0)
     const dist = Math.hypot(sceneMotion.pointerX, sceneMotion.pointerY);
     const targetSpeedMult =
       hoveredIndexRef.current !== null ? 0.0 : dist < 0.65 ? 0.25 : 1.0;
     speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 4.5, dt);
-    idleAngleRef.current += dt * 0.18 * speedMultRef.current;
+    idleAngleRef.current += dt * 0.085 * speedMultRef.current;
 
     // Subtle funnel tilt toward pointer
     group.rotation.y = THREE.MathUtils.damp(group.rotation.y, sceneMotion.pointerX * 0.12, 4, dt);
     group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -sceneMotion.pointerY * 0.08, 4, dt);
 
-    const scrollAngle = v * Math.PI * 0.75;
+    const scrollAngle = v * Math.PI * 0.55;
     const eased = 1 - Math.pow(1 - v, 3);
+    const diveEased = workEnter * workEnter * (3 - 2 * workEnter);
+    const diveFade = 1 - THREE.MathUtils.clamp(workEnter / 0.72, 0, 1);
     const elapsed = state.clock.elapsedTime;
 
     for (let i = 0; i < slots.length; i++) {
@@ -653,13 +648,13 @@ export function StackVortex3D() {
       if (!itemGroup || !tileMat) continue;
 
       const slot = slots[i];
-      const isHovered = hoveredIndexRef.current === i;
+      const isHovered = hoveredIndexRef.current === i && workEnter <= 0.05;
       const theta = slot.baseAngle + idleAngleRef.current + scrollAngle;
 
-      // Radius grows inward->outward up to slot.radius (strictly 1.0..2.0)
-      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased);
+      // Uniform radius 1.55 during orbit, expanding outward past camera on dive-through
+      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased) * (1 + diveEased * 1.45);
       const x = Math.cos(theta) * r;
-      const z = Math.sin(theta) * r;
+      const z = Math.sin(theta) * r + diveEased * 6.8;
       const floatY = Math.sin(elapsed * 0.9 + slot.phase) * 0.03 * speedMultRef.current;
       const y = slot.baseY * eased + floatY;
 
@@ -682,7 +677,8 @@ export function StackVortex3D() {
       const finalScale = eased * THREE.MathUtils.lerp(0.84, 1.0, depthFactor) * hoverScalesRef.current[i];
       itemGroup.scale.set(finalScale, finalScale, 1);
 
-      tileMat.opacity = eased * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
+      tileMat.opacity =
+        eased * diveFade * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
     }
   });
 
