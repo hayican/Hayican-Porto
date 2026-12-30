@@ -49,8 +49,8 @@ export const projects: ProjectItem[] = [
     ],
     stack: ["React", "TypeScript", "Tailwind CSS", "Leaflet", "Express.js", "Prisma", "Supabase"],
     mockup: {
-      cover: "/projects/laporpak.png",
-      gallery: ["/projects/laporpak-map.png"],
+      cover: "/projects/laporpak.webp",
+      gallery: ["/projects/laporpak-map.webp"],
     },
     links: {
       live: "https://laporpak-techcomfest2027.vercel.app",
@@ -75,8 +75,8 @@ export const projects: ProjectItem[] = [
     ],
     stack: ["Next.js", "TypeScript", "Prisma", "Tailwind CSS", "Framer Motion", "Pusher", "JWT"],
     mockup: {
-      cover: "/projects/xpact.png",
-      gallery: ["/projects/xpact-workspace.png"],
+      cover: "/projects/xpact.webp",
+      gallery: ["/projects/xpact-workspace.webp"],
     },
     links: {
       live: "https://fictpactcup-fsociety.vercel.app",
@@ -101,8 +101,8 @@ export const projects: ProjectItem[] = [
     ],
     stack: ["React Native", "Expo", "TypeScript", "Expo Router", "Gemini AI", "Axios"],
     mockup: {
-      cover: "/projects/tanisync.png",
-      gallery: ["/projects/tanisync-screens.png"],
+      cover: "/projects/tanisync.webp",
+      gallery: ["/projects/tanisync-screens.webp"],
     },
     links: {
       repo: "https://github.com/hayican/mage12-mobile",
@@ -126,8 +126,8 @@ export const projects: ProjectItem[] = [
     ],
     stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Framer Motion", "Supabase", "Zustand"],
     mockup: {
-      cover: "/projects/oriena.png",
-      gallery: ["/projects/oriena-catalog.png"],
+      cover: "/projects/oriena.webp",
+      gallery: ["/projects/oriena-catalog.webp"],
     },
     links: {
       live: "https://oriena-web.vercel.app",
@@ -152,8 +152,8 @@ export const projects: ProjectItem[] = [
     ],
     stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Three.js", "GSAP", "Lenis"],
     mockup: {
-      cover: "/projects/kopilur.png",
-      gallery: ["/projects/kopilur-menu.png"],
+      cover: "/projects/kopilur.webp",
+      gallery: ["/projects/kopilur-menu.webp"],
     },
     links: {
       repo: "https://github.com/hayican/kopilur",
@@ -177,8 +177,8 @@ export const projects: ProjectItem[] = [
     ],
     stack: ["React Native", "Expo", "TypeScript", "Expo Router", "Bluetooth Thermal Printer", "Axios"],
     mockup: {
-      cover: "/projects/pasnote.png",
-      gallery: ["/projects/pasnote-screens.png"],
+      cover: "/projects/pasnote.webp",
+      gallery: ["/projects/pasnote-screens.webp"],
     },
     links: {
       repo: "https://github.com/hayican/PasNote",
