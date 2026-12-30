@@ -802,23 +802,22 @@ export function StackVortex3D() {
       setSceneUIState({ hoveredStackId: null });
     }
 
+    // Stage 1 (workEnter 0.00 -> 0.32): pixel burn / char disintegration
+    const burn = THREE.MathUtils.clamp(workEnter / 0.32, 0, 1);
+
     // Ultra-subtle micro-drift on logo hover (0.035), proximity slowdown (0.25), calm drift (1.0).
-    // Freeze orbital drift completely during Stage 1 pixel burn.
+    // During burn, smoothly decelerate orbit via (1 - burn)^2 instead of snapping to 0.
     const dist = Math.hypot(sceneMotion.pointerX, sceneMotion.pointerY);
     const targetSpeedMult = isBurning
-      ? 0.0
+      ? (1 - burn) * (1 - burn)
       : hoveredIndexRef.current !== null
         ? 0.035
         : dist < 0.65
           ? 0.25
           : 1.0;
     speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 4.5, dt);
-    if (!isBurning) {
-      idleAngleRef.current += dt * 0.085 * speedMultRef.current;
-    }
+    idleAngleRef.current += dt * 0.085 * speedMultRef.current;
 
-    // Stage 1 (workEnter 0.00 -> 0.32): pixel burn / char disintegration strictly in place
-    const burn = THREE.MathUtils.clamp(workEnter / 0.32, 0, 1);
     const scrollAngle = v * Math.PI * 0.55;
     const eased = 1 - Math.pow(1 - v, 3);
     const elapsed = state.clock.elapsedTime;
