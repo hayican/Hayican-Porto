@@ -594,7 +594,7 @@ export function StackVortex3D() {
     const isDesktop = size.width >= 1024;
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
     const hardHide =
-      workEnter > 0.72 ||
+      workEnter >= 0.3 ||
       ui.activeSection === "contact" ||
       ui.activeRoute === "project";
 
@@ -619,7 +619,7 @@ export function StackVortex3D() {
       return;
     }
 
-    if (workEnter > 0.05 && (hoveredIndexRef.current !== null || ui.hoveredStackId !== null)) {
+    if (workEnter > 0.02 && (hoveredIndexRef.current !== null || ui.hoveredStackId !== null)) {
       hoveredIndexRef.current = null;
       document.body.style.cursor = "auto";
       setSceneUIState({ hoveredStackId: null });
@@ -636,10 +636,13 @@ export function StackVortex3D() {
     group.rotation.y = THREE.MathUtils.damp(group.rotation.y, sceneMotion.pointerX * 0.12, 4, dt);
     group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -sceneMotion.pointerY * 0.08, 4, dt);
 
+    // Stage 1 (workEnter 0.00 -> 0.30): centrifugal radial fling outward off-screen
+    const fling = THREE.MathUtils.clamp(workEnter / 0.3, 0, 1);
+    const flingEased = fling * fling;
+    const flingFade = 1 - THREE.MathUtils.clamp((fling - 0.45) / 0.55, 0, 1);
+
     const scrollAngle = v * Math.PI * 0.55;
     const eased = 1 - Math.pow(1 - v, 3);
-    const diveEased = workEnter * workEnter * (3 - 2 * workEnter);
-    const diveFade = 1 - THREE.MathUtils.clamp(workEnter / 0.72, 0, 1);
     const elapsed = state.clock.elapsedTime;
 
     for (let i = 0; i < slots.length; i++) {
@@ -648,15 +651,15 @@ export function StackVortex3D() {
       if (!itemGroup || !tileMat) continue;
 
       const slot = slots[i];
-      const isHovered = hoveredIndexRef.current === i && workEnter <= 0.05;
-      const theta = slot.baseAngle + idleAngleRef.current + scrollAngle;
+      const isHovered = hoveredIndexRef.current === i && workEnter <= 0.02;
+      const theta = slot.baseAngle + idleAngleRef.current + scrollAngle + flingEased * 1.4;
 
-      // Uniform radius 1.55 during orbit, expanding outward past camera on dive-through
-      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased) * (1 + diveEased * 1.45);
+      // Uniform radius 1.55 during orbit, flung radially outward off-screen in Stage 1
+      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased) + flingEased * 5.8;
       const x = Math.cos(theta) * r;
-      const z = Math.sin(theta) * r + diveEased * 6.8;
+      const z = Math.sin(theta) * r;
       const floatY = Math.sin(elapsed * 0.9 + slot.phase) * 0.03 * speedMultRef.current;
-      const y = slot.baseY * eased + floatY;
+      const y = (slot.baseY * eased + floatY) * (1 + flingEased * 0.9);
 
       itemGroup.position.set(x, y, z);
 
@@ -678,7 +681,7 @@ export function StackVortex3D() {
       itemGroup.scale.set(finalScale, finalScale, 1);
 
       tileMat.opacity =
-        eased * diveFade * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
+        eased * flingFade * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
     }
   });
 

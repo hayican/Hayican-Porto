@@ -370,16 +370,18 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
 
 const VERTEX_SHADER = /* glsl */ `
   uniform vec2 uTilePos;
+  uniform vec2 uScale;
   uniform float uHover;
   varying vec2 vUv;
 
   void main() {
     vUv = uv;
-    // Continuous concave inward projection across entire wall (curves toward viewer +Z)
-    vec2 worldXY = uTilePos + position.xy;
+    // CRT TV power-on scaling applied prior to concave projection so scanline wraps smoothly
+    vec2 scaledPos = position.xy * uScale;
+    vec2 worldXY = uTilePos + scaledPos;
     float zCurve = (worldXY.x * worldXY.x * ${CURVE_X.toFixed(4)}) + (worldXY.y * worldXY.y * ${CURVE_Y.toFixed(4)});
     float baseZ = (uTilePos.x * uTilePos.x * ${CURVE_X.toFixed(4)}) + (uTilePos.y * uTilePos.y * ${CURVE_Y.toFixed(4)});
-    vec3 displaced = vec3(position.x, position.y, (zCurve - baseZ) + uHover * 0.16);
+    vec3 displaced = vec3(scaledPos.x, scaledPos.y, (zCurve - baseZ) + uHover * 0.16);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
   }
 `;
@@ -387,7 +389,7 @@ const VERTEX_SHADER = /* glsl */ `
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uHover;
-  uniform float uFade;
+  uniform float uFlash;
   varying vec2 vUv;
 
   void main() {
@@ -399,9 +401,12 @@ const FRAGMENT_SHADER = /* glsl */ `
     float border = (1.0 - smoothstep(0.0, 0.012, edgeDist)) * uHover;
     vec3 lime = vec3(0.796, 1.0, 0.0);
     vec3 ice = vec3(0.969, 0.980, 0.988);
-    vec3 col = tex.rgb * (1.0 + uHover * 0.10) + mix(ice, lime, 0.72) * border * 0.85;
+    vec3 crtPhosphor = mix(ice, vec3(0.88, 1.0, 0.58), 0.28);
+    vec3 col = tex.rgb * (1.0 + uHover * 0.10)
+      + crtPhosphor * uFlash * 1.15
+      + mix(ice, lime, 0.72) * border * 0.85;
 
-    gl_FragColor = vec4(col, uFade);
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -410,6 +415,7 @@ interface GridTileSlot {
   baseX: number;
   baseY: number;
   projectIndex: number;
+  crtDelay: number;
 }
 
 // Deterministic 4x3 (12 tiles): each of the 6 projects appears EXACTLY twice,
@@ -420,15 +426,21 @@ const SHUFFLED_INDICES = [
   4, 1, 5, 2,
 ];
 
+// Staggered organic center-out CRT power-on order across the 12 tiles
+const CRT_ORDER = [5, 6, 1, 10, 2, 9, 4, 7, 0, 11, 3, 8];
+const CRT_TILE_DUR = 0.36;
+
 const GRID_SLOTS: GridTileSlot[] = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
     const idx = r * COLS + c;
+    const orderPos = CRT_ORDER.indexOf(idx);
     GRID_SLOTS.push({
       key: `${r}-${c}`,
       baseX: (c - (COLS - 1) / 2) * STEP,
       baseY: (r - (ROWS - 1) / 2) * STEP,
       projectIndex: SHUFFLED_INDICES[idx] % projects.length,
+      crtDelay: (orderPos / 11) * 0.62,
     });
   }
 }
@@ -441,7 +453,6 @@ export function ProjectStage3D() {
   const stageRef = useRef<THREE.Group>(null);
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
   const hoveredSlotRef = useRef<number | null>(null);
-  const fadeRef = useRef(0);
 
   // Drag / pan inertia state
   const panRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
@@ -508,10 +519,11 @@ export function ProjectStage3D() {
         uniforms: {
           uMap: { value: tex },
           uTilePos: { value: new THREE.Vector2(slot.baseX, slot.baseY) },
+          uScale: { value: new THREE.Vector2(0.04, 0.028) },
           uHover: { value: 0 },
-          uFade: { value: 0 },
+          uFlash: { value: 0 },
         },
-        transparent: true,
+        transparent: false,
         depthWrite: true,
       });
     });
@@ -550,7 +562,7 @@ export function ProjectStage3D() {
     const dom = gl.domElement;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (sceneMotion.workEnter <= 0.55) return;
+      if (sceneMotion.workEnter < 0.72) return;
       dragRef.current.active = true;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
@@ -595,18 +607,23 @@ export function ProjectStage3D() {
 
     const dt = Math.min(delta, 0.05);
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
-    const rawReveal = THREE.MathUtils.clamp((workEnter - 0.22) / 0.68, 0, 1);
-    const targetFade = inWorkWindow ? rawReveal : 0;
 
-    const speed = ui.reducedMotion ? 14 : 6.5;
-    fadeRef.current = THREE.MathUtils.damp(fadeRef.current, targetFade, speed, dt);
-    stage.visible = fadeRef.current > 0.01;
-    if (!stage.visible) return;
+    // Stage 3 (workEnter 0.68 -> 1.00): hidden until H finishes passing camera
+    if (!inWorkWindow || workEnter < 0.68) {
+      stage.visible = false;
+      if (hoveredSlotRef.current !== null) {
+        hoveredSlotRef.current = null;
+        document.body.style.cursor = "auto";
+        setSceneUIState({ hoveredProjectIndex: null });
+      }
+      return;
+    }
 
-    // Portal emergence behind the diving H: glide Z -4.2 -> REST_Z, scale 0.72 -> 1.0
-    const rEased = 1 - Math.pow(1 - fadeRef.current, 3);
-    stage.position.z = THREE.MathUtils.lerp(-4.2, REST_Z, rEased);
-    stage.scale.setScalar(THREE.MathUtils.lerp(0.72, 1.0, rEased));
+    stage.visible = true;
+    stage.position.z = REST_Z;
+    stage.scale.setScalar(1);
+
+    const crtMaster = THREE.MathUtils.clamp((workEnter - 0.68) / 0.32, 0, 1);
 
     // Inertia decay when released
     if (!dragRef.current.active) {
@@ -626,23 +643,50 @@ export function ProjectStage3D() {
     const offsetX = panRef.current.x + scrollDriftX + parallaxX;
     const offsetY = panRef.current.y + scrollDriftY + parallaxY;
 
-    const interactive = inWorkWindow && workEnter > 0.55;
-
     for (let i = 0; i < GRID_SLOTS.length; i++) {
       const mesh = meshRefs.current[i];
       const mat = materials[i];
       if (!mesh || !mat) continue;
 
       const slot = GRID_SLOTS[i];
+      const localOn = THREE.MathUtils.clamp((crtMaster - slot.crtDelay) / CRT_TILE_DUR, 0, 1);
+
+      if (localOn <= 0.001) {
+        mesh.visible = false;
+        continue;
+      }
+
+      mesh.visible = true;
+
+      let sx = 1;
+      let sy = 1;
+      let flash = 0;
+
+      if (localOn <= 0.42) {
+        // Phase A: bright horizontal CRT scanline expands from center
+        const p = localOn / 0.42;
+        sx = THREE.MathUtils.lerp(0.04, 1.0, p);
+        sy = 0.028;
+        flash = THREE.MathUtils.lerp(1.0, 0.35, p);
+      } else {
+        // Phase B: vertical CRT open + phosphor decay with tiny settle tick
+        const p = (localOn - 0.42) / 0.58;
+        const easeOutCubic = 1 - Math.pow(1 - p, 3);
+        sx = 1.0;
+        sy = THREE.MathUtils.lerp(0.028, 1.0, easeOutCubic);
+        flash = THREE.MathUtils.lerp(0.35, 0.0, p) + (p > 0.72 && p < 0.78 ? 0.07 : 0);
+      }
+
       const wx = wrap(slot.baseX + offsetX, SPAN_X);
       const wy = wrap(slot.baseY + offsetY, SPAN_Y);
       const wz = curveZAt(wx, wy);
 
       mesh.position.set(wx, wy, wz);
       mat.uniforms.uTilePos.value.set(wx, wy);
-      mat.uniforms.uFade.value = fadeRef.current;
+      mat.uniforms.uScale.value.set(sx, sy);
+      mat.uniforms.uFlash.value = flash;
 
-      const isHovered = interactive && hoveredSlotRef.current === i;
+      const isHovered = localOn >= 0.9 && hoveredSlotRef.current === i;
       mat.uniforms.uHover.value = THREE.MathUtils.damp(
         mat.uniforms.uHover.value,
         isHovered ? 1 : 0,
@@ -667,7 +711,7 @@ export function ProjectStage3D() {
             geometry={geometry}
             material={materials[idx]}
             onPointerOver={(e) => {
-              if (!isActive || sceneMotion.workEnter <= 0.55) return;
+              if (!isActive || sceneMotion.workEnter < 0.72) return;
               e.stopPropagation();
               hoveredSlotRef.current = idx;
               setSceneUIState({ hoveredProjectIndex: slot.projectIndex });
@@ -682,7 +726,7 @@ export function ProjectStage3D() {
               }
             }}
             onClick={(e) => {
-              if (!isActive || sceneMotion.workEnter <= 0.55 || dragRef.current.distance >= 6) return;
+              if (!isActive || sceneMotion.workEnter < 0.72 || dragRef.current.distance >= 6) return;
               e.stopPropagation();
               document.body.style.cursor = "auto";
               router.push(`/work/${project.slug}`);
