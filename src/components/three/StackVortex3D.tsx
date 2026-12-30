@@ -347,20 +347,43 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "threejs": {
+      // Official Three.js equilateral triangle (-15 deg tilt) subdivided 4x4 (16 tris)
+      ctx.save();
+      ctx.translate(-6, -6);
       ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 6;
-      const tri = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) => {
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(x3, y3);
-        ctx.closePath();
-        ctx.stroke();
+      ctx.lineWidth = 7;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      const R = 76;
+      const pt = (deg: number): [number, number] => [
+        Math.cos((deg * Math.PI) / 180) * R,
+        Math.sin((deg * Math.PI) / 180) * R,
+      ];
+      const A = pt(-135);
+      const B = pt(-15);
+      const C = pt(105);
+      const mix = (p: [number, number], q: [number, number], t: number): [number, number] => [
+        p[0] + (q[0] - p[0]) * t,
+        p[1] + (q[1] - p[1]) * t,
+      ];
+      const seg = (p: [number, number], q: [number, number]) => {
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(q[0], q[1]);
       };
-      tri(-48, -54, 58, -14, -20, 60);
-      tri(-48, -54, 5, -34, -34, 3);
-      tri(5, -34, 58, -14, 19, 23);
-      tri(-34, 3, 19, 23, -20, 60);
+
+      ctx.beginPath();
+      seg(A, B);
+      seg(B, C);
+      seg(C, A);
+      for (let i = 1; i < 4; i++) {
+        const t = i / 4;
+        seg(mix(A, B, t), mix(A, C, t));
+        seg(mix(B, A, t), mix(B, C, t));
+        seg(mix(C, A, t), mix(C, B, t));
+      }
+      ctx.stroke();
+      ctx.restore();
       break;
     }
 
@@ -534,12 +557,28 @@ export function StackVortex3D() {
     const dt = Math.min(delta, 0.05);
     const ui = getSceneUIState();
     const isDesktop = size.width >= 1024;
+    const exitToWork =
+      ui.activeSection === "work" ||
+      ui.activeSection === "contact" ||
+      ui.activeRoute === "project" ||
+      sceneMotion.workProgress > 0.03;
+
     const rawTarget =
-      isDesktop && ui.activeRoute === "home" && !ui.reducedMotion
+      isDesktop && ui.activeRoute === "home" && !ui.reducedMotion && !exitToWork
         ? THREE.MathUtils.clamp(sceneMotion.aboutVortex, 0, 1)
         : 0;
 
-    progressRef.current = THREE.MathUtils.damp(progressRef.current, rawTarget, 5.5, dt);
+    // Parallax upward (+2.2 Y) & recede (-3.5 Z) when exiting into Work/Contact/Project
+    const exitSpeed = exitToWork ? 6.5 : 5.0;
+    group.position.y = THREE.MathUtils.damp(group.position.y, exitToWork ? 2.2 : 0, exitSpeed, dt);
+    group.position.z = THREE.MathUtils.damp(group.position.z, exitToWork ? -3.5 : 0, exitSpeed, dt);
+
+    progressRef.current = THREE.MathUtils.damp(
+      progressRef.current,
+      rawTarget,
+      exitToWork ? 6.5 : 5.5,
+      dt
+    );
     const v = progressRef.current;
     group.visible = v > 0.015;
 
@@ -550,6 +589,12 @@ export function StackVortex3D() {
         setSceneUIState({ hoveredStackId: null });
       }
       return;
+    }
+
+    if (exitToWork && (hoveredIndexRef.current !== null || ui.hoveredStackId !== null)) {
+      hoveredIndexRef.current = null;
+      document.body.style.cursor = "auto";
+      setSceneUIState({ hoveredStackId: null });
     }
 
     // Full stop on logo hover (0.0), proximity slowdown near vortex (0.25), normal drift (1.0)
