@@ -57,13 +57,13 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
 
   return (
     <SmoothScrollProvider route="project">
-      <main className="relative z-10 min-h-screen bg-[var(--bg-base)] px-[clamp(1.25rem,3vw,2.75rem)] pt-28 pb-32">
+      <main className="relative z-10 min-h-screen bg-[#061119] px-[clamp(1.25rem,3vw,2.75rem)] pt-28 pb-32">
         <article className="mx-auto max-w-5xl space-y-16">
           {/* Top back link */}
           <div>
             <Link
               href="/#work"
-              className="inline-flex min-h-11 items-center gap-2 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--accent-lime)]"
+              className="inline-flex min-h-11 items-center gap-2 font-mono text-xs tracking-[0.12em] uppercase text-[#B8CCD9] transition-colors duration-200 hover:text-[#CBFF00]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back to Work</span>
@@ -72,38 +72,38 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
 
           {/* Case study header */}
           <header className="space-y-6">
-            <h1 className="font-display text-[clamp(2.25rem,6vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-[var(--text-primary)]">
+            <h1 className="font-display text-[clamp(2.25rem,6vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-[#F7FAFC]">
               {project.title}
             </h1>
 
-            <p className="max-w-[62ch] text-lg leading-relaxed text-[var(--text-secondary)] sm:text-xl">
+            <p className="max-w-[62ch] text-lg leading-relaxed text-[#B8CCD9] sm:text-xl">
               {project.summary}
             </p>
 
             {/* Metadata + optional live/repo links */}
-            <div className="flex flex-wrap items-center justify-between gap-6 border-y border-[var(--border-subtle)] py-5">
+            <div className="flex flex-wrap items-center justify-between gap-6 border-y border-white/12 py-5">
               <div className="flex flex-wrap gap-x-10 gap-y-4">
                 <div>
-                  <span className="block font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+                  <span className="block font-mono text-[11px] tracking-[0.12em] uppercase text-[#B8CCD9]">
                     Role
                   </span>
-                  <span className="mt-1 block text-sm font-medium text-[var(--text-primary)]">
+                  <span className="mt-1 block text-sm font-medium text-[#F7FAFC]">
                     {project.role}
                   </span>
                 </div>
                 <div>
-                  <span className="block font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+                  <span className="block font-mono text-[11px] tracking-[0.12em] uppercase text-[#B8CCD9]">
                     Category
                   </span>
-                  <span className="mt-1 block text-sm font-medium text-[var(--text-primary)]">
+                  <span className="mt-1 block text-sm font-medium text-[#F7FAFC]">
                     {project.category}
                   </span>
                 </div>
                 <div>
-                  <span className="block font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+                  <span className="block font-mono text-[11px] tracking-[0.12em] uppercase text-[#B8CCD9]">
                     Year
                   </span>
-                  <span className="mt-1 block font-mono text-sm tabular-nums text-[var(--text-primary)]">
+                  <span className="mt-1 block font-mono text-sm tabular-nums text-[#F7FAFC]">
                     {project.year}
                   </span>
                 </div>
@@ -116,7 +116,7 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
                       href={liveHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent-lime)] px-5 font-mono text-xs font-medium tracking-[0.12em] uppercase text-[var(--accent-lime-text)] transition-transform duration-200 hover:scale-[1.02]"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#CBFF00] px-5 font-mono text-xs font-medium tracking-[0.12em] uppercase text-[#061119] transition-transform duration-200 hover:scale-[1.02]"
                     >
                       <span>Live Site</span>
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -127,7 +127,7 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
                       href={repoHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-[#102C40]/70 px-5 font-mono text-xs tracking-[0.12em] uppercase text-[#F7FAFC] transition-colors duration-200 hover:border-[#CBFF00] hover:text-[#CBFF00]"
                     >
                       <span>Source Repo</span>
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -151,28 +151,28 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
             className="grid gap-12 lg:grid-cols-12"
           >
             <div className="space-y-4 lg:col-span-5">
-              <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
+              <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[#CBFF00]">
                 Challenge
               </h2>
-              <p className="max-w-[62ch] text-base leading-relaxed text-[var(--text-secondary)]">
+              <p className="max-w-[62ch] text-base leading-relaxed text-[#B8CCD9]">
                 {project.challenge}
               </p>
             </div>
 
             <div className="space-y-4 lg:col-span-7">
-              <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent-lime)]">
+              <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[#CBFF00]">
                 Solution
               </h2>
               <ol className="space-y-4">
                 {project.solution.map((step, index) => (
                   <li
                     key={step}
-                    className="flex items-start gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/65 p-4"
+                    className="flex items-start gap-4 rounded-lg border border-white/12 bg-[#102C40]/70 p-4"
                   >
-                    <span className="font-mono text-xs text-[var(--accent-lime)]">
+                    <span className="font-mono text-xs text-[#CBFF00]">
                       0{index + 1}
                     </span>
-                    <span className="text-sm leading-relaxed text-[var(--text-primary)]/95 sm:text-base">
+                    <span className="text-sm leading-relaxed text-[#F7FAFC]/95 sm:text-base">
                       {step}
                     </span>
                   </li>
@@ -184,16 +184,16 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
           {/* Stack */}
           <section
             aria-label="Technology stack"
-            className="space-y-4 border-t border-[var(--border-subtle)] pt-10"
+            className="space-y-4 border-t border-white/12 pt-10"
           >
-            <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+            <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[#B8CCD9]">
               Tech Stack
             </h2>
             <ul className="flex flex-wrap gap-2">
               {project.stack.map((tech) => (
                 <li
                   key={tech}
-                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)]"
+                  className="rounded-md border border-white/12 bg-[#102C40]/70 px-3 py-1.5 font-mono text-xs text-[#F7FAFC]"
                 >
                   {tech}
                 </li>
@@ -204,9 +204,9 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
           {/* Mockup gallery */}
           <section
             aria-label="Mockup gallery"
-            className="space-y-5 border-t border-[var(--border-subtle)] pt-10"
+            className="space-y-5 border-t border-white/12 pt-10"
           >
-            <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+            <h2 className="font-mono text-xs tracking-[0.12em] uppercase text-[#B8CCD9]">
               Screens &amp; Blueprints
             </h2>
             {gallery.length > 0 ? (
@@ -236,11 +236,11 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
           {/* Bottom navigation */}
           <nav
             aria-label="Project navigation"
-            className="flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-10 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-4 border-t border-white/12 pt-10 sm:flex-row sm:items-center sm:justify-between"
           >
             <Link
               href="/#work"
-              className="inline-flex min-h-11 items-center gap-2 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--accent-lime)]"
+              className="inline-flex min-h-11 items-center gap-2 font-mono text-xs tracking-[0.12em] uppercase text-[#B8CCD9] transition-colors duration-200 hover:text-[#CBFF00]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back to Work</span>
@@ -249,16 +249,16 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
             {next ? (
               <Link
                 href={`/work/${next.slug}`}
-                className="group inline-flex min-h-11 items-center gap-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2 transition-colors duration-200 hover:border-[var(--accent-lime)]"
+                className="group inline-flex min-h-11 items-center gap-3 rounded-full border border-white/20 bg-[#102C40]/70 px-5 py-2 transition-colors duration-200 hover:border-[#CBFF00]"
               >
-                <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+                <span className="font-mono text-xs tracking-[0.12em] uppercase text-[#B8CCD9]">
                   Next:
                 </span>
-                <span className="font-display text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-lime)]">
+                <span className="font-display text-sm font-bold text-[#F7FAFC] group-hover:text-[#CBFF00]">
                   {next.id} {next.title}
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 text-[var(--text-secondary)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--accent-lime)]"
+                  className="h-4 w-4 text-[#B8CCD9] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#CBFF00]"
                   aria-hidden="true"
                 />
               </Link>
