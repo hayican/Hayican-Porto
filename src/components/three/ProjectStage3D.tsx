@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -279,12 +279,78 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
   ctx.restore();
 }
 
+function drawCellChrome(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  project: ProjectItem
+) {
+  // Crisp hairline cell border
+  ctx.strokeStyle = "rgba(247, 250, 252, 0.14)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(2, 2, size - 4, size - 4);
+
+  // Corner micro-crosshairs
+  ctx.strokeStyle = "rgba(247, 250, 252, 0.28)";
+  ctx.lineWidth = 2;
+  const ch = 18;
+  [
+    [26, 26],
+    [size - 26, 26],
+    [26, size - 26],
+    [size - 26, size - 26],
+  ].forEach(([cx, cy]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - ch / 2, cy);
+    ctx.lineTo(cx + ch / 2, cy);
+    ctx.moveTo(cx, cy - ch / 2);
+    ctx.lineTo(cx, cy + ch / 2);
+    ctx.stroke();
+  });
+
+  // Top-left category / role mono micro-tag
+  ctx.fillStyle = "#CBFF00";
+  ctx.beginPath();
+  ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#B8CCD9";
+  ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    `${project.category.toUpperCase()} · ${project.role.toUpperCase()}`,
+    72,
+    63
+  );
+
+  // Top-right crisp project title
+  ctx.fillStyle = "#F7FAFC";
+  ctx.font = "700 26px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(project.title, size - 48, 63);
+
+  // Bottom-left stack tags
+  ctx.fillStyle = "#6E8CA0";
+  ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
+
+  // Bottom-right year + arrow
+  ctx.fillStyle = "#B8CCD9";
+  ctx.textAlign = "right";
+  ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
+}
+
 function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
   const size = 1024;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
 
   if (ctx) {
     // Dark obsidian cell (#050B11)
@@ -305,69 +371,42 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    // Centered 1:1 procedural architectural graphic
+    // Immediate procedural paint so there is no blank flash
     drawProjectGraphic(ctx, project);
+    drawCellChrome(ctx, size, project);
 
-    // Crisp hairline cell border
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.14)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(2, 2, size - 4, size - 4);
+    if (project.mockup.cover) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.fillStyle = "#050B11";
+        ctx.fillRect(0, 0, size, size);
 
-    // Corner micro-crosshairs
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.28)";
-    ctx.lineWidth = 2;
-    const ch = 18;
-    [
-      [26, 26],
-      [size - 26, 26],
-      [26, size - 26],
-      [size - 26, size - 26],
-    ].forEach(([cx, cy]) => {
-      ctx.beginPath();
-      ctx.moveTo(cx - ch / 2, cy);
-      ctx.lineTo(cx + ch / 2, cy);
-      ctx.moveTo(cx, cy - ch / 2);
-      ctx.lineTo(cx, cy + ch / 2);
-      ctx.stroke();
-    });
+        // Cover-fit image across 1024x1024
+        const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
 
-    // Top-left category / role mono micro-tag
-    ctx.fillStyle = "#CBFF00";
-    ctx.beginPath();
-    ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
-    ctx.fill();
+        // Top/bottom gradient scrims so HUD chrome stays legible
+        const topScrim = ctx.createLinearGradient(0, 0, 0, 150);
+        topScrim.addColorStop(0, "rgba(5, 11, 17, 0.78)");
+        topScrim.addColorStop(1, "rgba(5, 11, 17, 0)");
+        ctx.fillStyle = topScrim;
+        ctx.fillRect(0, 0, size, 150);
 
-    ctx.fillStyle = "#B8CCD9";
-    ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      `${project.id}  /  ${project.category.toUpperCase()} · ${project.role.toUpperCase()}`,
-      72,
-      63
-    );
+        const bottomScrim = ctx.createLinearGradient(0, size - 150, 0, size);
+        bottomScrim.addColorStop(0, "rgba(5, 11, 17, 0)");
+        bottomScrim.addColorStop(1, "rgba(5, 11, 17, 0.82)");
+        ctx.fillStyle = bottomScrim;
+        ctx.fillRect(0, size - 150, size, 150);
 
-    // Top-right crisp project title
-    ctx.fillStyle = "#F7FAFC";
-    ctx.font = "700 26px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(project.title, size - 48, 63);
-
-    // Bottom-left stack tags
-    ctx.fillStyle = "#6E8CA0";
-    ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
-
-    // Bottom-right year + arrow
-    ctx.fillStyle = "#B8CCD9";
-    ctx.textAlign = "right";
-    ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
+        drawCellChrome(ctx, size, project);
+        texture.needsUpdate = true;
+      };
+      img.src = project.mockup.cover;
+    }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
   return texture;
 }
 
@@ -480,38 +519,6 @@ export function ProjectStage3D() {
     return projects.map((project) => createSquareCellTexture(project));
   }, []);
 
-  const [coverTextures, setCoverTextures] = useState<(THREE.Texture | null)[]>(() =>
-    projects.map(() => null)
-  );
-
-  useEffect(() => {
-    let active = true;
-    const loader = new THREE.TextureLoader();
-    const loaded: THREE.Texture[] = [];
-
-    projects.forEach((project, idx) => {
-      if (!project.mockup.cover) return;
-      loader.load(project.mockup.cover, (tex) => {
-        if (!active) {
-          tex.dispose();
-          return;
-        }
-        tex.colorSpace = THREE.SRGBColorSpace;
-        loaded.push(tex);
-        setCoverTextures((prev) => {
-          const next = [...prev];
-          next[idx] = tex;
-          return next;
-        });
-      });
-    });
-
-    return () => {
-      active = false;
-      loaded.forEach((tex) => tex.dispose());
-    };
-  }, []);
-
   const materials = useMemo(() => {
     return GRID_SLOTS.map((slot) => {
       return new THREE.ShaderMaterial({
@@ -533,12 +540,9 @@ export function ProjectStage3D() {
   useEffect(() => {
     materials.forEach((mat, idx) => {
       const slot = GRID_SLOTS[idx];
-      mat.uniforms.uMap.value =
-        coverTextures[slot.projectIndex] ??
-        blueprintTextures[slot.projectIndex] ??
-        null;
+      mat.uniforms.uMap.value = blueprintTextures[slot.projectIndex] ?? null;
     });
-  }, [materials, blueprintTextures, coverTextures]);
+  }, [materials, blueprintTextures]);
 
   useEffect(() => {
     return () => {
