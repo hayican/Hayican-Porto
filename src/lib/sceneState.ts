@@ -24,6 +24,7 @@ export const sceneMotion = {
   aboutProgress: 0,  // 0..1 overall /02 capabilities scrubbed timeline
   aboutSpin: 0,      // 0..1 entry 360-deg spin + slight shrink
   aboutVortex: 0,    // 0..1 stack vortex emergence & spiral
+  workEnter: 0,      // 0..1 continuous ABOUT -> WORK portal dive-through transition
   workProgress: 0,   // 0..1 selected work scroll progress
   pointerX: 0,       // -1..1 normalized cursor X
   pointerY: 0,       // -1..1 normalized cursor Y
