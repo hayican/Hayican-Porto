@@ -161,27 +161,27 @@ export const projects: ProjectItem[] = [
   },
   {
     id: "06",
-    slug: "sole-district",
-    title: "SoleDistrict",
-    category: "Fullstack",
-    role: "Fullstack Developer",
+    slug: "pasnote",
+    title: "PasNote",
+    category: "Mobile",
+    role: "Mobile Developer",
     year: 2026,
     summary:
-      "Full-stack sneaker e-commerce platform in a Laravel 11 API and React + Vite monorepo, featuring curated drops, dynamic catalog filtering, cart checkout, and an admin management dashboard.",
+      "Mobile point-of-sale and order note application for Danish Cake Bakery built with React Native and Expo, featuring Bluetooth thermal receipt printing, PDF sharing, stock tracking, and Owner/Admin role workspaces.",
     challenge:
-      "Sneaker storefronts need snappy catalog browsing alongside strict server-side stock and order integrity. The monorepo needed clean separation between the Laravel REST API and React SPA without complicating local development.",
+      "Bakery cashiers relied on handwritten paper slips, causing slow checkout queues, stock discrepancies, and delayed daily revenue recaps. The app needed fast mobile order entry, reliable Bluetooth 58mm thermal printing, and strict role separation between cashiers and owners.",
     solution: [
-      "Built the React 19 + Vite + Tailwind CSS storefront covering home drops, product details, shopping cart, and customer order history.",
-      "Engineered the Laravel 11 REST API and MySQL schema for secure user authentication, role-based admin controls, and checkout order processing.",
-      "Connected the frontend and backend via typed Axios clients with protected admin routes for inventory and order management.",
+      "Built the cross-platform Expo Router mobile app with dedicated Admin (cashier) and Owner flows covering product catalog, order notes, stock updates, history, and daily sales reports.",
+      "Integrated Bluetooth thermal receipt printing (58mm ESC/POS with QR/image support) alongside PDF export and instant receipt sharing via Expo Print and Sharing.",
+      "Implemented persistent 7-day session handling with AsyncStorage and Axios API integration so staff stay signed in across busy shifts.",
     ],
-    stack: ["Laravel", "PHP", "React", "Vite", "Tailwind CSS", "MySQL", "Axios"],
+    stack: ["React Native", "Expo", "TypeScript", "Expo Router", "Bluetooth Thermal Printer", "Axios"],
     mockup: {
-      cover: "/projects/sole-district.png",
-      gallery: ["/projects/sole-district-catalog.png"],
+      cover: "/projects/pasnote.png",
+      gallery: ["/projects/pasnote-screens.png"],
     },
     links: {
-      repo: "https://github.com/hayican/sole-district-monorepo",
+      repo: "https://github.com/hayican/PasNote",
     },
   },
 ];
