@@ -32,7 +32,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.quadraticCurveTo(-68, 30, -66, 18);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = "#0B131B";
       ctx.beginPath();
       ctx.arc(34, 32, 4.5, 0, Math.PI * 2);
       ctx.fill();
@@ -79,7 +79,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       const expoPath = new Path2D(
         "M0 20.43c.24.46.79 1.07 1.38 1.24.6.17 1.72-.16 2.13-.77.41-.61 7.64-11.98 8.05-12.56.41-.58.78-.61 1.19 0 .41.61 7.64 11.95 8.05 12.56.41.61 1.53.94 2.13.77.59-.17 1.14-.78 1.38-1.24.25-.46.19-1.25-.05-1.74-.24-.49-8.89-15.48-9.37-16.19-.48-.71-1.15-1.08-1.89-1.08h-2c-.74 0-1.41.37-1.89 1.08-.48.71-9.13 15.7-9.37 16.19-.24.49-.3 1.28-.05 1.74z"
       );
-      ctx.fillStyle = "#102C40";
+      ctx.fillStyle = "#FFFFFF";
       ctx.fill(expoPath);
       break;
     }
@@ -117,7 +117,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = "#FFFFFF";
+      ctx.strokeStyle = "#0B131B";
       ctx.lineWidth = 9;
       ctx.beginPath();
       ctx.moveTo(-22, 24);
@@ -197,7 +197,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       ctx.beginPath();
       ctx.ellipse(0, 0, 72, 42, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(16, 44, 64, 0.18)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
       ctx.lineWidth = 4;
       ctx.stroke();
 
@@ -352,7 +352,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
       // Official Three.js equilateral triangle (-15 deg tilt) subdivided 4x4 (16 tris)
       ctx.save();
       ctx.translate(-6, -6);
-      ctx.strokeStyle = "#102C40";
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 7;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -390,12 +390,15 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "nextjs": {
-      ctx.strokeStyle = "#102C40";
-      ctx.lineWidth = 6;
+      ctx.fillStyle = "#000000";
       ctx.beginPath();
-      ctx.arc(0, 0, 58, 0, Math.PI * 2);
+      ctx.arc(0, 0, 60, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 4;
       ctx.stroke();
 
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.moveTo(-24, 28);
@@ -485,7 +488,7 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     default: {
-      ctx.strokeStyle = "#102C40";
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.arc(0, 0, 42, 0, Math.PI * 2);
@@ -507,15 +510,18 @@ function createLogoTileTexture(id: string): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, size, size);
 
-    // Crisp light frosted-glass rounded tile
+    // Sleek dark black / obsidian rounded tile (#0E1720 -> #091017)
     const pad = 10;
     const radius = 38;
+    const bg = ctx.createLinearGradient(0, pad, 0, size - pad);
+    bg.addColorStop(0, "rgba(14, 23, 32, 0.96)");
+    bg.addColorStop(1, "rgba(9, 16, 23, 0.96)");
     ctx.beginPath();
     ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, radius);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.fillStyle = bg;
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(16, 44, 64, 0.18)";
+    ctx.strokeStyle = "rgba(247, 250, 252, 0.16)";
     ctx.lineWidth = 3;
     ctx.stroke();
 
