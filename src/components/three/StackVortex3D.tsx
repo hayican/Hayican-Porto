@@ -539,12 +539,113 @@ const MIN_Y = -1.15;
 const MAX_Y = 1.15;
 const GOLDEN_ANGLE = 2.39996323; // ~137.5 deg for zero clumping along funnel height
 const TILE_SIZE = 0.52;
+const PARTICLES_PER_TILE = 24;
+
+const BURN_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const BURN_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  uniform float uBurn;
+  uniform float uSeed;
+  varying vec2 vUv;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    if (tex.a < 0.01) discard;
+
+    if (uBurn <= 0.001) {
+      gl_FragColor = vec4(tex.rgb, tex.a * uOpacity);
+      return;
+    }
+
+    // Blocky 28x28 pixel cells biased slightly from outer edges inward
+    vec2 cell = floor(vUv * 28.0);
+    float rand = hash21(cell + uSeed * 17.3);
+    float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    float n = clamp(rand * 0.68 + edgeDist * 0.64, 0.0, 1.0);
+
+    float t = uBurn * 1.25;
+    if (n < t - 0.14) discard;
+
+    vec3 col = tex.rgb;
+    vec3 ash = vec3(0.043, 0.051, 0.063); // #0B0D10 charred carbon
+    if (n < t - 0.05) {
+      float c = smoothstep(t - 0.14, t - 0.05, n);
+      col = mix(ash, tex.rgb * 0.35, c);
+    } else if (n < t + 0.04) {
+      float e = clamp((n - (t - 0.05)) / 0.09, 0.0, 1.0);
+      vec3 hot = mix(vec3(1.0, 0.333, 0.0), vec3(1.0, 0.682, 0.0), smoothstep(0.0, 0.55, e));
+      hot = mix(hot, vec3(0.796, 1.0, 0.0), smoothstep(0.55, 1.0, e));
+      col = mix(hot * 1.65, tex.rgb, smoothstep(0.7, 1.0, e));
+    }
+
+    gl_FragColor = vec4(col, tex.a * uOpacity);
+  }
+`;
+
+const EMBER_VERTEX_SHADER = /* glsl */ `
+  attribute float aSeed;
+  uniform float uBurn;
+  varying float vAge;
+  varying float vSeed;
+
+  void main() {
+    float spawn = aSeed * 0.45;
+    float age = clamp((uBurn - spawn) / 0.55, 0.0, 1.0);
+    vAge = age;
+    vSeed = aSeed;
+
+    vec3 pos = position;
+    // Turbulent upward & outward pixel scatter
+    float swirl = sin(aSeed * 25.1 + age * 5.0) * 0.14 * age;
+    pos.x += (cos(aSeed * 19.7) * 0.32 * age) + swirl;
+    pos.y += (0.48 + fract(aSeed * 7.3) * 0.55) * age * age;
+    pos.z += sin(aSeed * 31.3) * 0.28 * age;
+
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    float activeMask = step(0.001, age) * (1.0 - step(0.999, age));
+    gl_PointSize = activeMask * (4.5 + fract(aSeed * 11.7) * 4.0) * (1.0 - age * 0.45) * (5.2 / max(1.0, -mvPos.z));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const EMBER_FRAGMENT_SHADER = /* glsl */ `
+  varying float vAge;
+  varying float vSeed;
+
+  void main() {
+    if (vAge <= 0.001 || vAge >= 0.999) discard;
+    // Pure crisp square pixel particle (no circular mask)
+    vec3 emberA = vec3(1.0, 0.416, 0.0);  // #FF6A00
+    vec3 emberB = vec3(1.0, 0.800, 0.0);  // #FFCC00
+    vec3 emberC = vec3(0.796, 1.0, 0.0);  // #CBFF00
+    vec3 ash = vec3(0.118, 0.133, 0.149); // dark ash gray
+
+    vec3 hot = vSeed > 0.72 ? emberC : mix(emberA, emberB, fract(vSeed * 5.3));
+    vec3 col = mix(hot * 1.45, ash, smoothstep(0.18, 0.78, vAge));
+    float alpha = (1.0 - smoothstep(0.55, 1.0, vAge));
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
 
 export function StackVortex3D() {
   const { size } = useThree();
   const groupRef = useRef<THREE.Group>(null);
   const itemGroupRefs = useRef<(THREE.Group | null)[]>([]);
-  const tileMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const pointsRef = useRef<THREE.Points>(null);
 
   const progressRef = useRef(0);
   const idleAngleRef = useRef(0);
@@ -552,7 +653,7 @@ export function StackVortex3D() {
   const hoveredIndexRef = useRef<number | null>(null);
   const hoverScalesRef = useRef<number[]>(stackItems.map(() => 1));
 
-  // Helical funnel slots: bottom (r=1.35, y=-1.15) -> top (r=2.10, y=+1.15)
+  // Uniform radius 1.55 helical orbit
   const slots = useMemo(() => {
     const count = stackItems.length;
     return stackItems.map((item, idx) => {
@@ -565,6 +666,7 @@ export function StackVortex3D() {
         radius: THREE.MathUtils.lerp(MIN_RADIUS, MAX_RADIUS, t),
         baseY: THREE.MathUtils.lerp(MIN_Y, MAX_Y, t),
         phase: idx * 0.65,
+        seed: ((idx * 0.3719) % 1) + 0.13,
       };
     });
   }, []);
@@ -574,16 +676,81 @@ export function StackVortex3D() {
     return stackItems.map((item) => createLogoTileTexture(item.id));
   }, []);
 
+  const tileMaterials = useMemo(() => {
+    return textures.map((tex, idx) =>
+      new THREE.ShaderMaterial({
+        vertexShader: BURN_VERTEX_SHADER,
+        fragmentShader: BURN_FRAGMENT_SHADER,
+        uniforms: {
+          uMap: { value: tex },
+          uOpacity: { value: 0 },
+          uBurn: { value: 0 },
+          uSeed: { value: ((idx * 0.3719) % 1) + 0.13 },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+  }, [textures]);
+
+  const particleData = useMemo(() => {
+    const total = stackItems.length * PARTICLES_PER_TILE;
+    const positions = new Float32Array(total * 3);
+    const seeds = new Float32Array(total);
+    const offsets = new Float32Array(total * 2);
+
+    const rand = (n: number) => {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    };
+
+    for (let i = 0; i < total; i++) {
+      seeds[i] = rand(i + 1);
+      offsets[i * 2] = (rand(i * 2 + 13) - 0.5) * (TILE_SIZE * 0.86);
+      offsets[i * 2 + 1] = (rand(i * 2 + 71) - 0.5) * (TILE_SIZE * 0.86);
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: EMBER_VERTEX_SHADER,
+      fragmentShader: EMBER_FRAGMENT_SHADER,
+      uniforms: {
+        uBurn: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+
+    return { geometry, material, positions, offsets };
+  }, []);
+
   useEffect(() => {
     return () => {
       textures.forEach((tex) => tex.dispose());
+    };
+  }, [textures]);
+
+  useEffect(() => {
+    return () => {
+      tileMaterials.forEach((mat) => mat.dispose());
+    };
+  }, [tileMaterials]);
+
+  useEffect(() => {
+    return () => {
+      particleData.geometry.dispose();
+      particleData.material.dispose();
       hoveredIndexRef.current = null;
       document.body.style.cursor = "auto";
       if (getSceneUIState().hoveredStackId !== null) {
         setSceneUIState({ hoveredStackId: null });
       }
     };
-  }, [textures]);
+  }, [particleData]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -594,7 +761,7 @@ export function StackVortex3D() {
     const isDesktop = size.width >= 1024;
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
     const hardHide =
-      workEnter >= 0.3 ||
+      workEnter >= 0.32 ||
       ui.activeSection === "contact" ||
       ui.activeRoute === "project";
 
@@ -611,6 +778,7 @@ export function StackVortex3D() {
     group.visible = !hardHide && v > 0.015;
 
     if (!group.visible) {
+      if (pointsRef.current) pointsRef.current.visible = false;
       if (hoveredIndexRef.current !== null || ui.hoveredStackId !== null) {
         hoveredIndexRef.current = null;
         document.body.style.cursor = "auto";
@@ -636,35 +804,35 @@ export function StackVortex3D() {
     group.rotation.y = THREE.MathUtils.damp(group.rotation.y, sceneMotion.pointerX * 0.12, 4, dt);
     group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -sceneMotion.pointerY * 0.08, 4, dt);
 
-    // Stage 1 (workEnter 0.00 -> 0.30): centrifugal radial fling outward off-screen
-    const fling = THREE.MathUtils.clamp(workEnter / 0.3, 0, 1);
-    const flingEased = fling * fling;
-    const flingFade = 1 - THREE.MathUtils.clamp((fling - 0.45) / 0.55, 0, 1);
-
+    // Stage 1 (workEnter 0.00 -> 0.32): pixel burn / char disintegration in place
+    const burn = THREE.MathUtils.clamp(workEnter / 0.32, 0, 1);
     const scrollAngle = v * Math.PI * 0.55;
     const eased = 1 - Math.pow(1 - v, 3);
     const elapsed = state.clock.elapsedTime;
+    const emitParticles = burn > 0.02 && burn < 1.0;
+    const posAttr = particleData.geometry.getAttribute("position") as THREE.BufferAttribute;
 
     for (let i = 0; i < slots.length; i++) {
       const itemGroup = itemGroupRefs.current[i];
-      const tileMat = tileMatRefs.current[i];
+      const tileMat = tileMaterials[i];
       if (!itemGroup || !tileMat) continue;
 
       const slot = slots[i];
       const isHovered = hoveredIndexRef.current === i && workEnter <= 0.02;
-      const theta = slot.baseAngle + idleAngleRef.current + scrollAngle + flingEased * 1.4;
+      const theta = slot.baseAngle + idleAngleRef.current + scrollAngle;
 
-      // Uniform radius 1.55 during orbit, flung radially outward off-screen in Stage 1
-      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased) + flingEased * 5.8;
+      // Keep tiles locked on uniform radius 1.55 while burning
+      const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased);
       const x = Math.cos(theta) * r;
       const z = Math.sin(theta) * r;
       const floatY = Math.sin(elapsed * 0.9 + slot.phase) * 0.03 * speedMultRef.current;
-      const y = (slot.baseY * eased + floatY) * (1 + flingEased * 0.9);
+      const y = slot.baseY * eased + floatY;
 
       itemGroup.position.set(x, y, z);
 
       // Natural outward 3D orientation along radial normal (never billboard toward camera)
-      itemGroup.rotation.y = Math.atan2(x, z);
+      const rotY = Math.atan2(x, z);
+      itemGroup.rotation.y = rotY;
       itemGroup.rotation.x = -slot.heightNorm * 0.08;
       itemGroup.rotation.z = 0.04;
 
@@ -680,12 +848,35 @@ export function StackVortex3D() {
       const finalScale = eased * THREE.MathUtils.lerp(0.84, 1.0, depthFactor) * hoverScalesRef.current[i];
       itemGroup.scale.set(finalScale, finalScale, 1);
 
-      tileMat.opacity =
-        eased * flingFade * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
+      tileMat.uniforms.uOpacity.value =
+        eased * (isHovered ? 1.0 : THREE.MathUtils.clamp(0.45 + depthFactor * 0.55, 0.45, 0.98));
+      tileMat.uniforms.uBurn.value = burn;
+
+      if (emitParticles) {
+        const cosR = Math.cos(rotY);
+        const sinR = Math.sin(rotY);
+        const baseIdx = i * PARTICLES_PER_TILE;
+        for (let p = 0; p < PARTICLES_PER_TILE; p++) {
+          const pi = baseIdx + p;
+          const ox = particleData.offsets[pi * 2] * finalScale;
+          const oy = particleData.offsets[pi * 2 + 1] * finalScale;
+          particleData.positions[pi * 3] = x + ox * cosR;
+          particleData.positions[pi * 3 + 1] = y + oy;
+          particleData.positions[pi * 3 + 2] = z - ox * sinR;
+        }
+      }
+    }
+
+    if (pointsRef.current) {
+      pointsRef.current.visible = emitParticles;
+      if (emitParticles) {
+        posAttr.needsUpdate = true;
+        particleData.material.uniforms.uBurn.value = burn;
+      }
     }
   });
 
-  if (textures.length === 0) return null;
+  if (tileMaterials.length === 0) return null;
 
   return (
     <group ref={groupRef} visible={false}>
@@ -696,9 +887,11 @@ export function StackVortex3D() {
             itemGroupRefs.current[idx] = el;
           }}
         >
-          {/* Authentic original-color brand logo tile */}
+          {/* Authentic original-color brand logo tile with pixel-burn ShaderMaterial */}
           <mesh
+            material={tileMaterials[idx]}
             onPointerOver={(e) => {
+              if (sceneMotion.workEnter > 0.02) return;
               e.stopPropagation();
               hoveredIndexRef.current = idx;
               document.body.style.cursor = "pointer";
@@ -714,19 +907,18 @@ export function StackVortex3D() {
             }}
           >
             <planeGeometry args={[TILE_SIZE, TILE_SIZE]} />
-            <meshBasicMaterial
-              ref={(el) => {
-                tileMatRefs.current[idx] = el;
-              }}
-              map={textures[idx]}
-              transparent
-              opacity={0}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-            />
           </mesh>
         </group>
       ))}
+
+      {/* Square pixel ember / ash disintegration particles */}
+      <points
+        ref={pointsRef}
+        visible={false}
+        geometry={particleData.geometry}
+        material={particleData.material}
+        frustumCulled={false}
+      />
     </group>
   );
 }

@@ -634,14 +634,12 @@ export function ProjectStage3D() {
       panRef.current.vy *= friction;
     }
 
-    // Smooth scroll-linked horizontal + subtle vertical glide across the 4x3 concave dome
-    const scrollDriftX = (sceneMotion.workProgress - 0.5) * -3.6;
-    const scrollDriftY = Math.sin(sceneMotion.workProgress * Math.PI * 2) * 0.42;
+    // Static on scroll: moves only via drag inertia + subtle pointer parallax
     const parallaxX = ui.reducedMotion ? 0 : -sceneMotion.pointerX * 0.2;
     const parallaxY = ui.reducedMotion ? 0 : -sceneMotion.pointerY * 0.14;
 
-    const offsetX = panRef.current.x + scrollDriftX + parallaxX;
-    const offsetY = panRef.current.y + scrollDriftY + parallaxY;
+    const offsetX = panRef.current.x + parallaxX;
+    const offsetY = panRef.current.y + parallaxY;
 
     for (let i = 0; i < GRID_SLOTS.length; i++) {
       const mesh = meshRefs.current[i];

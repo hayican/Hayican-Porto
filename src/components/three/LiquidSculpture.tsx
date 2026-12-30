@@ -155,13 +155,13 @@ export function LiquidSculpture() {
     }
 
     const inAbout = currentUI.activeSection === "about" || aboutP > 0.001;
-    // Stage 2 (workEnter 0.25 -> 0.68): fast snappy camera dive straight through the 3D H
-    const dive = THREE.MathUtils.clamp((workEnter - 0.25) / 0.43, 0, 1);
+    // Stage 2 (workEnter 0.28 -> 0.68): fast snappy camera dive straight through the 3D H
+    const dive = THREE.MathUtils.clamp((workEnter - 0.28) / 0.4, 0, 1);
     const diveEased = dive * dive * dive;
 
     // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
-    // Stage 1 (0.00..0.25): hold calm & centered while stack logos fling outward.
-    // Stage 2 (0.25..0.68): fast camera dive straight THROUGH center gap of the H.
+    // Stage 1 (0.00..0.28): hold calm & centered while stack logos pixel-burn away.
+    // Stage 2 (0.28..0.68): fast camera dive straight THROUGH center gap of the H.
     const baseScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
     const baseZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
     const targetScale = THREE.MathUtils.lerp(baseScale, 3.2, diveEased);

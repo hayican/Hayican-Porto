@@ -47,7 +47,7 @@ export function WorkSection() {
       <section
         id="work"
         aria-labelledby="work-heading"
-        className="pointer-events-none relative w-full min-h-[220svh] border-0 bg-transparent p-0"
+        className="pointer-events-none relative w-full min-h-[115svh] border-0 bg-transparent p-0"
       >
         <h2 id="work-heading" className="sr-only">
           Selected Work

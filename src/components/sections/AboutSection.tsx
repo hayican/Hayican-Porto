@@ -225,12 +225,12 @@ export function AboutSection() {
         0.44
       );
 
-      // Beat 4 (0.74 -> 1.00): 3D Tech Stack Vortex spirals around the 3D H
+      // Beat 4 (0.74 -> 0.92): Brief 3D Tech Stack Vortex spiral before Work
       tl.to(
         proxy,
         {
           vortex: 1,
-          duration: 0.22,
+          duration: 0.15,
           ease: "power2.out",
           onUpdate: () => {
             sceneMotion.aboutVortex = proxy.vortex;
@@ -245,23 +245,23 @@ export function AboutSection() {
           {
             opacity: 1,
             y: 0,
-            duration: 0.12,
+            duration: 0.1,
             ease: "power2.out",
           },
-          0.78
+          0.77
         );
       }
       tl.to(
         proxy,
         {
-          vortex: 0.95,
-          duration: 0.04,
+          vortex: 0.98,
+          duration: 0.03,
           onUpdate: () => {
             sceneMotion.aboutVortex = proxy.vortex;
             setSceneUIState({ aboutVortexActive: proxy.vortex > 0.15 });
           },
         },
-        0.96
+        0.89
       );
     }, sectionEl);
 
@@ -322,7 +322,7 @@ export function AboutSection() {
       aria-labelledby="about-heading"
       className={
         enableChoreography
-          ? "pointer-events-none relative min-h-[420vh] scroll-mt-24 bg-transparent"
+          ? "pointer-events-none relative min-h-[340vh] scroll-mt-24 bg-transparent"
           : "pointer-events-auto relative z-10 scroll-mt-24 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/95 px-[clamp(1.25rem,3vw,2.75rem)] py-24"
       }
     >
