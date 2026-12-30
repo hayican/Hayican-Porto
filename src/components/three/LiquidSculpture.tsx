@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { MeshTransmissionMaterial, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
   getSceneUIState,
@@ -12,22 +12,34 @@ import {
 
 const MODEL_PATH = "/models/liquid-sculpture.glb";
 
-interface ShaderUniforms {
-  uTime: { value: number };
-  uPointer: { value: THREE.Vector2 };
-  uMotion: { value: number };
-}
+const RIM_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    vNormalView = normalize(normalMatrix * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const RIM_FRAGMENT_SHADER = /* glsl */ `
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    vec3 n = normalize(vNormalView);
+    vec3 v = normalize(vViewPos);
+    float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.6) * 0.72;
+    vec3 lime = vec3(0.796, 1.0, 0.0);
+    gl_FragColor = vec4(lime * rim, rim);
+  }
+`;
 
 export function LiquidSculpture() {
   const groupRef = useRef<THREE.Group>(null);
   const { scene } = useGLTF(MODEL_PATH, true);
   const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
-
-  const uniformsRef = useRef<ShaderUniforms>({
-    uTime: { value: 0 },
-    uPointer: { value: new THREE.Vector2(0, 0) },
-    uMotion: { value: 1 },
-  });
+  const reduced = ui.reducedMotion;
 
   const geometry = useMemo(() => {
     let found: THREE.BufferGeometry | null = null;
@@ -39,82 +51,23 @@ export function LiquidSculpture() {
     return found;
   }, [scene]);
 
-  const material = useMemo(() => {
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#DCEAF2"),
-      metalness: 0.0,
-      roughness: 0.28,
-      ior: 1.42,
-      transmission: 0.96,
-      thickness: 1.4,
-      attenuationColor: new THREE.Color("#7FAEC4"),
-      attenuationDistance: 4.5,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.12,
-      reflectivity: 0.95,
-      envMapIntensity: 1.45,
-    });
-
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = uniformsRef.current.uTime;
-      shader.uniforms.uPointer = uniformsRef.current.uPointer;
-      shader.uniforms.uMotion = uniformsRef.current.uMotion;
-
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          "#include <common>",
-          `#include <common>
-          uniform float uTime;
-          uniform vec2 uPointer;
-          uniform float uMotion;`
-        )
-        .replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
-          if (uMotion > 0.01) {
-            float t = uTime * 0.65;
-            float w1 = sin(transformed.y * 2.1 + t) * cos(transformed.x * 1.7 - t * 0.8);
-            float w2 = sin(transformed.z * 2.6 - t * 0.9 + transformed.y * 1.3);
-            float pDist = length(transformed.xy - uPointer * 1.15);
-            float ripple = sin(pDist * 4.5 - uTime * 2.2) * exp(-pDist * 1.35) * 0.028;
-            float disp = ((w1 * 0.026 + w2 * 0.016) + ripple) * uMotion;
-            transformed += normal * disp;
-          }`
-        );
-
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          `#include <common>
-          uniform float uTime;
-          uniform float uMotion;`
-        )
-        .replace(
-          "#include <dithering_fragment>",
-          `vec3 viewDirF = normalize(vViewPosition);
-          vec3 normF = normalize(vNormal);
-          float fresnel = pow(1.0 - clamp(abs(dot(normF, viewDirF)), 0.0, 1.0), 2.8);
-          float causticPulse = 0.85 + 0.15 * sin(uTime * 1.1 * uMotion + normF.y * 4.0);
-          vec3 limeRim = vec3(0.796, 1.0, 0.0) * fresnel * 0.58 * causticPulse;
-          vec3 iceGlint = vec3(0.969, 0.980, 0.988) * pow(fresnel, 2.2) * 0.16;
-          gl_FragColor.rgb += limeRim + iceGlint;
-          #include <dithering_fragment>`
-        );
-    };
-
-    mat.customProgramCacheKey = () => "hayican-liquid-glass-4d-v1";
-    return mat;
-  }, []);
+  const rimMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: RIM_VERTEX_SHADER,
+        fragmentShader: RIM_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    []
+  );
 
   useEffect(() => {
     return () => {
-      material.dispose();
+      rimMaterial.dispose();
     };
-  }, [material]);
-
-  useEffect(() => {
-    uniformsRef.current.uMotion.value = ui.reducedMotion ? 0 : 1;
-  }, [ui.reducedMotion]);
+  }, [rimMaterial]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -122,23 +75,7 @@ export function LiquidSculpture() {
 
     const dt = Math.min(delta, 0.05);
     const currentUI = getSceneUIState();
-    const reduced = currentUI.reducedMotion;
-
-    if (!reduced) {
-      uniformsRef.current.uTime.value += dt;
-      uniformsRef.current.uPointer.value.x = THREE.MathUtils.damp(
-        uniformsRef.current.uPointer.value.x,
-        sceneMotion.pointerX,
-        4.5,
-        dt
-      );
-      uniformsRef.current.uPointer.value.y = THREE.MathUtils.damp(
-        uniformsRef.current.uPointer.value.y,
-        sceneMotion.pointerY,
-        4.5,
-        dt
-      );
-    }
+    const isReduced = currentUI.reducedMotion;
 
     const heroP = THREE.MathUtils.clamp(sceneMotion.heroProgress, 0, 1);
     const aboutSpin = THREE.MathUtils.clamp(sceneMotion.aboutSpin, 0, 1);
@@ -168,13 +105,13 @@ export function LiquidSculpture() {
     const targetZ = THREE.MathUtils.lerp(baseZ, 7.5, diveEased);
     const targetX = 0;
 
-    const floatY = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
+    const floatY = isReduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
     const baseY = floatY - (inAbout ? 0.06 : heroP * 0.12);
     const targetY = THREE.MathUtils.lerp(baseY, 0, diveEased);
 
-    const pointerTiltY = reduced ? 0 : sceneMotion.pointerX * 0.26 * (1 - diveEased);
-    const pointerTiltX = reduced ? 0 : -sceneMotion.pointerY * 0.16 * (1 - diveEased);
-    const idleSpin = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14 * (1 - diveEased);
+    const pointerTiltY = isReduced ? 0 : sceneMotion.pointerX * 0.26 * (1 - diveEased);
+    const pointerTiltX = isReduced ? 0 : -sceneMotion.pointerY * 0.16 * (1 - diveEased);
+    const idleSpin = isReduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14 * (1 - diveEased);
 
     // One full 360-degree spin on entering /02 Capabilities + align straight front-on for dive
     const spinRadians = aboutSpin * Math.PI * 2 + sceneMotion.aboutVortex * 0.65;
@@ -182,7 +119,7 @@ export function LiquidSculpture() {
     const targetRotY = idleSpin + pointerTiltY + THREE.MathUtils.lerp(spinRadians, frontAligned, diveEased);
     const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
 
-    const speed = reduced ? 14 : dive > 0 ? 10 : 4.2;
+    const speed = isReduced ? 14 : dive > 0 ? 10 : 4.2;
     group.visible = true;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);
     group.position.y = THREE.MathUtils.damp(group.position.y, targetY, speed, dt);
@@ -198,7 +135,34 @@ export function LiquidSculpture() {
 
   return (
     <group ref={groupRef}>
-      <mesh name="LiquidSculpture" geometry={geometry} material={material} />
+      <mesh name="LiquidSculpture" geometry={geometry}>
+        <MeshTransmissionMaterial
+          transmission={0.96}
+          opacity={1}
+          transparent={false}
+          roughness={0.32}
+          anisotropicBlur={0.35}
+          thickness={1.2}
+          ior={1.38}
+          chromaticAberration={0.035}
+          distortion={reduced ? 0 : 0.22}
+          distortionScale={0.35}
+          temporalDistortion={reduced ? 0 : 0.1}
+          color="#EAF4F8"
+          attenuationColor="#A8D8EA"
+          attenuationDistance={5.0}
+          envMapIntensity={0.4}
+          samples={6}
+          resolution={512}
+          backside={false}
+        />
+      </mesh>
+      <mesh
+        geometry={geometry}
+        material={rimMaterial}
+        scale={1.003}
+        renderOrder={1}
+      />
     </group>
   );
 }
