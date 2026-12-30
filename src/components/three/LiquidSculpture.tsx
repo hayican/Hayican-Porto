@@ -24,14 +24,17 @@ const RIM_VERTEX_SHADER = /* glsl */ `
 `;
 
 const RIM_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uIntensity;
+  uniform float uIsLight;
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   void main() {
     vec3 n = normalize(vNormalView);
     vec3 v = normalize(vViewPos);
-    float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.6) * 0.72;
+    float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.6) * uIntensity;
     vec3 lime = vec3(0.796, 1.0, 0.0);
-    gl_FragColor = vec4(lime * rim, rim);
+    // Additive on dark bg, straight alpha on light bg so #CBFF00 does not wash to white
+    gl_FragColor = vec4(mix(lime * rim, lime, uIsLight), rim);
   }
 `;
 
@@ -40,6 +43,7 @@ export function LiquidSculpture() {
   const { scene } = useGLTF(MODEL_PATH, true);
   const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
   const reduced = ui.reducedMotion;
+  const isLight = ui.theme === "light";
 
   const geometry = useMemo(() => {
     let found: THREE.BufferGeometry | null = null;
@@ -56,12 +60,23 @@ export function LiquidSculpture() {
       new THREE.ShaderMaterial({
         vertexShader: RIM_VERTEX_SHADER,
         fragmentShader: RIM_FRAGMENT_SHADER,
+        uniforms: {
+          uIntensity: { value: 0.78 },
+          uIsLight: { value: 0 },
+        },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     []
   );
+
+  useEffect(() => {
+    rimMaterial.uniforms.uIntensity.value = isLight ? 0.75 : 0.78;
+    rimMaterial.uniforms.uIsLight.value = isLight ? 1 : 0;
+    rimMaterial.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    rimMaterial.needsUpdate = true;
+  }, [rimMaterial, isLight]);
 
   useEffect(() => {
     return () => {
@@ -137,10 +152,10 @@ export function LiquidSculpture() {
     <group ref={groupRef}>
       <mesh name="LiquidSculpture" geometry={geometry}>
         <MeshTransmissionMaterial
-          transmission={0.96}
+          transmission={isLight ? 0.96 : 0.86}
           opacity={1}
           transparent={false}
-          roughness={0.32}
+          roughness={isLight ? 0.28 : 0.22}
           anisotropicBlur={0.35}
           thickness={1.2}
           ior={1.38}
@@ -148,10 +163,10 @@ export function LiquidSculpture() {
           distortion={reduced ? 0 : 0.22}
           distortionScale={0.35}
           temporalDistortion={reduced ? 0 : 0.1}
-          color="#EAF4F8"
-          attenuationColor="#A8D8EA"
-          attenuationDistance={5.0}
-          envMapIntensity={0.4}
+          color={isLight ? "#FFFFFF" : "#142C3D"}
+          attenuationColor={isLight ? "#DCEAF2" : "#0A1C29"}
+          attenuationDistance={isLight ? 6.5 : 2.4}
+          envMapIntensity={isLight ? 0.55 : 0.85}
           samples={6}
           resolution={512}
           backside={false}

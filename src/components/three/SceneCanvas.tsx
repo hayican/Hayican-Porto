@@ -107,8 +107,16 @@ export function SceneCanvas() {
   }, []);
 
   if (webglReady === false) {
-    return <div className="fixed inset-0 -z-10 bg-[#061119]" aria-hidden="true" />;
+    return (
+      <div
+        className="fixed inset-0 -z-10"
+        style={{ backgroundColor: ui.theme === "light" ? "#F7FAFC" : "#061119" }}
+        aria-hidden="true"
+      />
+    );
   }
+
+  const bgHex = ui.theme === "light" ? "#F7FAFC" : "#061119";
 
   const interactiveStage =
     isDesktop &&
@@ -140,7 +148,7 @@ export function SceneCanvas() {
               toneMappingExposure: 1.05,
             }}
           >
-            <color attach="background" args={["#061119"]} />
+            <color attach="background" args={[bgHex]} />
             <StudioEnvironment />
             <LoadProgressTracker />
             <Suspense fallback={null}>
