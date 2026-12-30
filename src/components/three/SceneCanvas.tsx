@@ -69,7 +69,7 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
 
   render() {
     if (this.state.hasError) {
-      return <div className="fixed inset-0 -z-10 bg-[#061119]" aria-hidden="true" />;
+      return <div className="fixed inset-0 -z-10 bg-[#F7FAFC]" aria-hidden="true" />;
     }
     return this.props.children;
   }
@@ -107,16 +107,8 @@ export function SceneCanvas() {
   }, []);
 
   if (webglReady === false) {
-    return (
-      <div
-        className="fixed inset-0 -z-10"
-        style={{ backgroundColor: ui.theme === "light" ? "#F7FAFC" : "#061119" }}
-        aria-hidden="true"
-      />
-    );
+    return <div className="fixed inset-0 -z-10 bg-[#F7FAFC]" aria-hidden="true" />;
   }
-
-  const bgHex = ui.theme === "light" ? "#F7FAFC" : "#061119";
 
   const interactiveStage =
     isDesktop &&
@@ -148,7 +140,7 @@ export function SceneCanvas() {
               toneMappingExposure: 1.05,
             }}
           >
-            <color attach="background" args={[bgHex]} />
+            <color attach="background" args={["#F7FAFC"]} />
             <StudioEnvironment />
             <LoadProgressTracker />
             <Suspense fallback={null}>
