@@ -12,9 +12,9 @@ import {
   subscribeSceneUI,
 } from "@/lib/sceneState";
 
-const COLS = 4;
-const ROWS = 3;
-const TILE_SIZE = 1.18;
+const COLS = 5;
+const ROWS = 2;
+const TILE_SIZE = 1.28;
 const GAP = 0.08;
 const STEP = TILE_SIZE + GAP;
 const SPAN_X = COLS * STEP;
@@ -460,16 +460,15 @@ interface GridTileSlot {
   crtDelay: number;
 }
 
-// Deterministic 4x3 (12 tiles): each of the 6 projects appears EXACTLY twice,
+// Deterministic 5x2 (10 tiles): each of the 5 projects appears EXACTLY twice,
 // with zero horizontal or vertical adjacency (including wrap-around edges).
 const SHUFFLED_INDICES = [
-  0, 3, 1, 4,
-  2, 5, 0, 3,
-  4, 1, 5, 2,
+  0, 2, 4, 1, 3,
+  3, 4, 1, 2, 0,
 ];
 
-// Staggered organic center-out CRT power-on order across the 12 tiles
-const CRT_ORDER = [5, 6, 1, 10, 2, 9, 4, 7, 0, 11, 3, 8];
+// Staggered organic center-out CRT power-on order across the 10 tiles
+const CRT_ORDER = [2, 7, 1, 8, 3, 6, 0, 9, 4, 5];
 const CRT_TILE_DUR = 0.36;
 
 const GRID_SLOTS: GridTileSlot[] = [];
@@ -482,7 +481,7 @@ for (let r = 0; r < ROWS; r++) {
       baseX: (c - (COLS - 1) / 2) * STEP,
       baseY: (r - (ROWS - 1) / 2) * STEP,
       projectIndex: SHUFFLED_INDICES[idx] % projects.length,
-      crtDelay: (orderPos / 11) * 0.62,
+      crtDelay: (orderPos / 9) * 0.62,
     });
   }
 }
