@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { profile } from "@/data/profile";
@@ -13,27 +12,10 @@ const NAV_ITEMS: { id: SectionId; label: string; href: string }[] = [
   { id: "contact", label: "Contact", href: "/#contact" },
 ];
 
-function formatJakartaTime(): string {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date());
-}
-
 export function TopHud() {
   const pathname = usePathname();
   const { activeSection, activeRoute, reducedMotion } = useSceneUI();
-  const [jakartaTime, setJakartaTime] = useState<string | null>(null);
   const isHome = pathname === "/";
-
-  useEffect(() => {
-    const update = () => setJakartaTime(formatJakartaTime());
-    update();
-    const timer = window.setInterval(update, 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   function handleSectionClick(
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -49,7 +31,7 @@ export function TopHud() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-[clamp(1.25rem,3vw,2.75rem)] py-[clamp(0.875rem,2vw,1.5rem)]">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-        <div className="pointer-events-auto flex items-center gap-5">
+        <div className="pointer-events-auto flex items-center">
           <Link
             href="/"
             aria-label={`${profile.brandName} home`}
@@ -79,13 +61,6 @@ export function TopHud() {
               {profile.brandName}
             </span>
           </Link>
-
-          <span
-            aria-label="Local time in Jakarta, Indonesia"
-            className="hidden items-center font-mono text-xs tabular-nums tracking-[0.12em] uppercase text-[var(--text-muted)] sm:inline-flex"
-          >
-            {jakartaTime ? `JAKARTA (ID) ${jakartaTime}` : "JAKARTA (ID)"}
-          </span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-4 sm:gap-7">
