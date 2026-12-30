@@ -140,34 +140,30 @@ export function LiquidSculpture() {
       );
     }
 
-    const tuckAway =
+    const exitToWork =
+      currentUI.activeSection === "work" ||
+      currentUI.activeSection === "contact" ||
       currentUI.activeRoute === "project" ||
-      (currentUI.activeSection === "work" && currentUI.workViewMode === "3d");
+      sceneMotion.workProgress > 0.04;
 
     const heroP = THREE.MathUtils.clamp(sceneMotion.heroProgress, 0, 1);
     const aboutSpin = THREE.MathUtils.clamp(sceneMotion.aboutSpin, 0, 1);
     const aboutP = THREE.MathUtils.clamp(sceneMotion.aboutProgress, 0, 1);
-    const inAbout = currentUI.activeSection === "about" || aboutP > 0.001;
-    const pastAbout =
-      currentUI.activeSection === "work" || currentUI.activeSection === "contact";
+    const inAbout = !exitToWork && (currentUI.activeSection === "about" || aboutP > 0.001);
 
     // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
-    // Past About: recede gracefully.
+    // Entering Work/Contact/Project: parallax UP (+2.6 Y), recede in Z (-6.0), shrink to 0.
     let targetScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
     let targetZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
-    let targetX = 0;
+    const targetX = 0;
 
-    if (tuckAway) {
-      targetScale = 0.18;
-      targetZ = -5.8;
-    } else if (pastAbout && !inAbout) {
-      targetScale = 0.56;
-      targetZ = -2.8;
-      targetX = 0.45;
+    if (exitToWork) {
+      targetScale = 0;
+      targetZ = -6.0;
     }
 
     const floatY = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
-    const targetY = tuckAway ? -0.6 : floatY - (inAbout ? 0.06 : heroP * 0.12);
+    const targetY = exitToWork ? 2.6 : floatY - (inAbout ? 0.06 : heroP * 0.12);
 
     const pointerTiltY = reduced ? 0 : sceneMotion.pointerX * 0.26;
     const pointerTiltX = reduced ? 0 : -sceneMotion.pointerY * 0.16;
@@ -178,7 +174,7 @@ export function LiquidSculpture() {
     const targetRotY = idleSpin + pointerTiltY + spinRadians;
     const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14;
 
-    const speed = reduced ? 12 : 4.2;
+    const speed = reduced ? 14 : exitToWork ? 6.2 : 4.2;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);
     group.position.y = THREE.MathUtils.damp(group.position.y, targetY, speed, dt);
     group.position.z = THREE.MathUtils.damp(group.position.z, targetZ, speed, dt);
@@ -187,7 +183,7 @@ export function LiquidSculpture() {
 
     const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, speed, dt);
     group.scale.setScalar(nextScale);
-    group.visible = nextScale > 0.22;
+    group.visible = nextScale > 0.06;
   });
 
   if (!geometry) return null;
