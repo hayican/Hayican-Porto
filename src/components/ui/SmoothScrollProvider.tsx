@@ -47,9 +47,9 @@ function updateScrollMetrics(route: RouteKind) {
     sceneMotion.workProgress = 0;
   }
 
+  let current: SectionId = "hero";
   if (route === "home") {
     const midline = window.innerHeight * 0.45;
-    let current: SectionId = "hero";
     if (window.scrollY >= maxScroll - 24) {
       current = "contact";
     } else {
@@ -60,8 +60,15 @@ function updateScrollMetrics(route: RouteKind) {
         }
       }
     }
-    setSceneUIState({ activeSection: current });
   }
+
+  const darkZone =
+    route === "project" ||
+    current === "contact" ||
+    sceneMotion.workEnter >= 0.52;
+  setSceneUIState(
+    route === "home" ? { activeSection: current, darkZone } : { darkZone },
+  );
 }
 
 export function SmoothScrollProvider({
@@ -74,7 +81,11 @@ export function SmoothScrollProvider({
   const { reducedMotion } = useSceneUI();
 
   useEffect(() => {
-    setSceneUIState({ activeRoute: route });
+    setSceneUIState(
+      route === "project"
+        ? { activeRoute: route, darkZone: true }
+        : { activeRoute: route },
+    );
   }, [route]);
 
   useEffect(() => {

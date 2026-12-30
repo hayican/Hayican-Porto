@@ -41,18 +41,18 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="pointer-events-auto relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-base)] px-[clamp(1.25rem,3vw,2.75rem)] pt-24 pb-28 sm:pt-32 sm:pb-32"
+      className="pointer-events-auto relative z-10 border-t border-white/12 bg-[#061119] px-[clamp(1.25rem,3vw,2.75rem)] pt-24 pb-28 sm:pt-32 sm:pb-32"
     >
       <div className="mx-auto max-w-7xl space-y-16">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <div className="space-y-4 lg:col-span-7">
             <h2
               id="contact-heading"
-              className="font-display text-[clamp(2rem,4.5vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]"
+              className="font-display text-[clamp(2rem,4.5vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#F7FAFC]"
             >
               Have a product to build or a frontend team to join?
             </h2>
-            <p className="max-w-[54ch] text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            <p className="max-w-[54ch] text-base leading-relaxed text-[#B8CCD9] sm:text-lg">
               Send a short note with scope, timeline, or role details. Direct
               email is the fastest way to reach me.
             </p>
@@ -63,7 +63,7 @@ export function ContactSection() {
               type="button"
               onClick={handleCopyEmail}
               aria-label={`Copy email address ${profile.email}`}
-              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-[var(--accent-lime)] px-6 font-mono text-xs font-medium tracking-[0.12em] uppercase text-[var(--accent-lime-text)] transition-transform duration-200 ease-[var(--ease-architectural)] hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-[#CBFF00] px-6 font-mono text-xs font-medium tracking-[0.12em] uppercase text-[#061119] transition-transform duration-200 ease-[var(--ease-architectural)] hover:scale-[1.02] active:scale-[0.98]"
             >
               {copied ? (
                 <>
@@ -80,7 +80,7 @@ export function ContactSection() {
 
             <a
               href={`mailto:${profile.email}`}
-              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 font-mono text-xs tracking-[0.06em] text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-white/20 bg-[#102C40]/70 px-5 font-mono text-xs tracking-[0.06em] text-[#F7FAFC] transition-colors duration-200 hover:border-[#CBFF00] hover:text-[#CBFF00]"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
               <span>{profile.email}</span>
@@ -93,7 +93,7 @@ export function ContactSection() {
         </div>
 
         {/* Social links + clean footer */}
-        <footer className="flex flex-col gap-6 border-t border-[var(--border-subtle)] pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="flex flex-col gap-6 border-t border-white/12 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {profile.socials.map((social) => (
               <a
@@ -101,7 +101,7 @@ export function ContactSection() {
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex min-h-11 items-center gap-1.5 font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--accent-lime)]"
+                className="group inline-flex min-h-11 items-center gap-1.5 font-mono text-xs tracking-[0.12em] uppercase text-[#B8CCD9] transition-colors duration-200 hover:text-[#CBFF00]"
               >
                 <span>{social.label}</span>
                 <ArrowUpRight
@@ -112,7 +112,7 @@ export function ContactSection() {
             ))}
           </div>
 
-          <p className="font-mono text-xs tracking-[0.08em] text-[var(--text-secondary)]">
+          <p className="font-mono text-xs tracking-[0.08em] text-[#B8CCD9]">
             © {new Date().getFullYear()} {profile.brandName}. Built with Next.js
             &amp; Three.js.
           </p>

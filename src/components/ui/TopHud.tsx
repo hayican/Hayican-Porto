@@ -14,7 +14,7 @@ const NAV_ITEMS: { id: SectionId; label: string; href: string }[] = [
 
 export function TopHud() {
   const pathname = usePathname();
-  const { activeSection, activeRoute, reducedMotion } = useSceneUI();
+  const { activeSection, activeRoute, reducedMotion, darkZone } = useSceneUI();
   const isHome = pathname === "/";
 
   function handleSectionClick(
@@ -35,7 +35,10 @@ export function TopHud() {
           <Link
             href="/"
             aria-label={`${profile.brandName} home`}
-            className="inline-flex min-h-11 items-center gap-2.5 text-[var(--text-primary)] transition-opacity duration-200 hover:opacity-80"
+            className={[
+              "inline-flex min-h-11 items-center gap-2.5 transition-colors duration-500 hover:opacity-80",
+              darkZone ? "text-[#F7FAFC]" : "text-[#102C40]",
+            ].join(" ")}
           >
             <svg
               width="18"
@@ -59,8 +62,8 @@ export function TopHud() {
                 cx="9"
                 cy="9"
                 r="2.75"
-                fill="var(--accent-lime)"
-                stroke="var(--text-primary)"
+                fill="#CBFF00"
+                stroke={darkZone ? "#061119" : "#102C40"}
                 strokeWidth="0.75"
               />
             </svg>
@@ -85,17 +88,23 @@ export function TopHud() {
                   onClick={(e) => handleSectionClick(e, item.id)}
                   aria-current={isActive ? "location" : undefined}
                   className={[
-                    "inline-flex min-h-11 items-center font-mono text-xs tracking-[0.14em] uppercase transition-colors duration-200",
+                    "inline-flex min-h-11 items-center font-mono text-xs tracking-[0.14em] uppercase transition-colors duration-500",
                     isActive
-                      ? "text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                      ? darkZone
+                        ? "text-[#F7FAFC]"
+                        : "text-[#102C40]"
+                      : darkZone
+                        ? "text-[#B8CCD9] hover:text-[#F7FAFC]"
+                        : "text-[#3B586D] hover:text-[#102C40]",
                   ].join(" ")}
                 >
                   <span
                     className={[
-                      "pb-0.5 transition-colors duration-200",
+                      "pb-0.5 transition-colors duration-500",
                       isActive
-                        ? "border-b border-dotted border-[var(--text-primary)]"
+                        ? darkZone
+                          ? "border-b border-dotted border-[#CBFF00]"
+                          : "border-b border-dotted border-[#102C40]"
                         : "border-b border-transparent",
                     ].join(" ")}
                   >
@@ -111,7 +120,14 @@ export function TopHud() {
             onClick={(e) => handleSectionClick(e, "contact")}
             className="hidden min-h-11 items-center font-mono text-xs font-medium tracking-[0.14em] uppercase transition-opacity duration-200 hover:opacity-85 md:inline-flex"
           >
-            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--accent-lime)] px-3.5 py-1.5 text-[var(--accent-lime-text)]">
+            <span
+              className={[
+                "rounded-full border px-3.5 py-1.5 transition-colors duration-500",
+                darkZone
+                  ? "border-[#CBFF00]/20 bg-[#CBFF00] text-[#061119]"
+                  : "border-[#102C40]/12 bg-[#CBFF00] text-[#102C40]",
+              ].join(" ")}
+            >
               Let&apos;s Talk
             </span>
           </Link>
