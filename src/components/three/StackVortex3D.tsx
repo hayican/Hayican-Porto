@@ -760,6 +760,7 @@ export function StackVortex3D() {
     const ui = getSceneUIState();
     const isDesktop = size.width >= 1024;
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
+    const isBurning = workEnter > 0.001 && workEnter < 0.32;
     const hardHide =
       workEnter >= 0.32 ||
       ui.activeSection === "contact" ||
@@ -767,13 +768,21 @@ export function StackVortex3D() {
 
     const rawTarget =
       isDesktop && ui.activeRoute === "home" && !ui.reducedMotion && !hardHide
-        ? THREE.MathUtils.clamp(sceneMotion.aboutVortex, 0, 1)
+        ? isBurning
+          ? 1
+          : THREE.MathUtils.clamp(sceneMotion.aboutVortex, 0, 1)
         : 0;
 
     group.position.y = 0;
     group.position.z = 0;
+    group.rotation.set(0, 0, 0);
 
-    progressRef.current = THREE.MathUtils.damp(progressRef.current, rawTarget, 5.5, dt);
+    // Lock progressRef at 1.0 while burning so tiles stay strictly in place
+    if (isBurning && isDesktop && ui.activeRoute === "home" && !ui.reducedMotion) {
+      progressRef.current = 1;
+    } else {
+      progressRef.current = THREE.MathUtils.damp(progressRef.current, rawTarget, 5.5, dt);
+    }
     const v = progressRef.current;
     group.visible = !hardHide && v > 0.015;
 
@@ -793,18 +802,22 @@ export function StackVortex3D() {
       setSceneUIState({ hoveredStackId: null });
     }
 
-    // Full stop on logo hover (0.0), proximity slowdown near vortex (0.25), normal calm drift (1.0)
+    // Ultra-subtle micro-drift on logo hover (0.035), proximity slowdown (0.25), calm drift (1.0).
+    // Freeze orbital drift completely during Stage 1 pixel burn.
     const dist = Math.hypot(sceneMotion.pointerX, sceneMotion.pointerY);
-    const targetSpeedMult =
-      hoveredIndexRef.current !== null ? 0.0 : dist < 0.65 ? 0.25 : 1.0;
+    const targetSpeedMult = isBurning
+      ? 0.0
+      : hoveredIndexRef.current !== null
+        ? 0.035
+        : dist < 0.65
+          ? 0.25
+          : 1.0;
     speedMultRef.current = THREE.MathUtils.damp(speedMultRef.current, targetSpeedMult, 4.5, dt);
-    idleAngleRef.current += dt * 0.085 * speedMultRef.current;
+    if (!isBurning) {
+      idleAngleRef.current += dt * 0.085 * speedMultRef.current;
+    }
 
-    // Subtle funnel tilt toward pointer
-    group.rotation.y = THREE.MathUtils.damp(group.rotation.y, sceneMotion.pointerX * 0.12, 4, dt);
-    group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -sceneMotion.pointerY * 0.08, 4, dt);
-
-    // Stage 1 (workEnter 0.00 -> 0.32): pixel burn / char disintegration in place
+    // Stage 1 (workEnter 0.00 -> 0.32): pixel burn / char disintegration strictly in place
     const burn = THREE.MathUtils.clamp(workEnter / 0.32, 0, 1);
     const scrollAngle = v * Math.PI * 0.55;
     const eased = 1 - Math.pow(1 - v, 3);
@@ -825,7 +838,7 @@ export function StackVortex3D() {
       const r = slot.radius * THREE.MathUtils.lerp(0.75, 1.0, eased);
       const x = Math.cos(theta) * r;
       const z = Math.sin(theta) * r;
-      const floatY = Math.sin(elapsed * 0.9 + slot.phase) * 0.03 * speedMultRef.current;
+      const floatY = isBurning ? 0 : Math.sin(elapsed * 0.9 + slot.phase) * 0.03 * speedMultRef.current;
       const y = slot.baseY * eased + floatY;
 
       itemGroup.position.set(x, y, z);
