@@ -42,15 +42,15 @@ export function LiquidSculpture() {
   const material = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color("#102C40"),
-      metalness: 0.42,
-      roughness: 0.1,
-      ior: 1.5,
-      transmission: 0.52,
-      thickness: 0.9,
+      metalness: 0.16,
+      roughness: 0.24,
+      ior: 1.45,
+      transmission: 0.84,
+      thickness: 1.6,
       attenuationColor: new THREE.Color("#102C40"),
-      attenuationDistance: 1.25,
+      attenuationDistance: 2.4,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
+      clearcoatRoughness: 0.08,
       reflectivity: 0.95,
       envMapIntensity: 1.45,
     });

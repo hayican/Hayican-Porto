@@ -17,6 +17,7 @@ import {
   subscribeSceneUI,
 } from "@/lib/sceneState";
 import { StudioEnvironment } from "./StudioEnvironment";
+import { HeroWordmark3D } from "./HeroWordmark3D";
 import { LiquidSculpture } from "./LiquidSculpture";
 import { PostEffects } from "./PostEffects";
 import { ProjectStage3D } from "./ProjectStage3D";
@@ -76,7 +77,16 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
 
 export function SceneCanvas() {
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
   const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const ok = isWebGLAvailable();
@@ -101,8 +111,9 @@ export function SceneCanvas() {
   }
 
   const interactiveStage =
+    isDesktop &&
     ui.activeRoute === "home" &&
-    ((ui.activeSection === "work" && ui.workViewMode === "3d") ||
+    (ui.activeSection === "work" ||
       (ui.activeSection === "about" && ui.aboutVortexActive));
 
   return (
@@ -133,6 +144,7 @@ export function SceneCanvas() {
             <StudioEnvironment />
             <LoadProgressTracker />
             <Suspense fallback={null}>
+              <HeroWordmark3D />
               <LiquidSculpture />
               <StackVortex3D />
               <ProjectStage3D />

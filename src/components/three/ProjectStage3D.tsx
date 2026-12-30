@@ -466,7 +466,6 @@ export function ProjectStage3D() {
   const inWorkWindow =
     ui.activeRoute === "home" &&
     ui.activeSection !== "contact" &&
-    ui.workViewMode === "3d" &&
     size.width >= 768;
 
   const isActive = inWorkWindow;
