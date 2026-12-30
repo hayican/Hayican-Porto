@@ -136,27 +136,27 @@ export const projects: ProjectItem[] = [
   },
   {
     id: "05",
-    slug: "absensi-website",
-    title: "Absensi Website",
-    category: "Fullstack",
-    role: "Fullstack Developer",
+    slug: "kopilur",
+    title: "Kopilur",
+    category: "Web",
+    role: "Frontend & 3D Developer",
     year: 2026,
     summary:
-      "Enterprise web attendance and field sales management system built with Laravel 13, Inertia v3, and Svelte 5, featuring Haversine GPS geofencing, live camera anti-fraud, and an HMAC hash-chained audit log.",
+      "Interactive 3D Nusantara coffee brand showcase and digital storefront built for ITC 9.0, featuring a 5-act GSAP + Lenis scroll story, lazy-loaded Three.js Draco coffee cups, customizable menu ordering, and WhatsApp checkout.",
     challenge:
-      "Distributed office and field sales teams were vulnerable to mock GPS spoofing, gallery photo reuse, and manual spreadsheet reconciliation. HR needed tamper-evident attendance verification, flexible leave/shift rules, and compliant audit trails.",
+      "Local coffee MSMEs rarely get flagship interactive web experiences without heavy load times or fragile mobile WebGL. The site needed smooth 3D product storytelling, automatic 2D WebP fallbacks, and trustworthy client-side cart calculation with zero backend dependency.",
     solution: [
-      "Engineered Haversine GPS geofencing, gallery-free live selfie capture with EXIF stripping, one-time session tokens, and automated anomaly flagging for HR review.",
-      "Built the Svelte 5 (Runes) and Tailwind CSS v4 interface over Laravel 13 + Inertia v3 covering daily recaps, field sales outlet visits, leave quota management, and Leaflet map pickers.",
-      "Implemented append-only HMAC-SHA256 audit logs protected by MySQL triggers, UU PDP privacy consent, and multi-sheet Excel exports with formula-injection sanitization.",
+      "Choreographed a 5-act landing experience with GSAP ScrollTrigger, Lenis smooth scroll, and a 3D-synced preloader highlighting six Draco-compressed Three.js signature coffee cups.",
+      "Built the 14-item interactive catalog (/menu and /menu/:slug) with live filtering, sorting, and drink customization for cup size, serving temperature, ice, and sugar levels.",
+      "Engineered a localStorage cart that recalculates prices strictly from canonical menu data with validated checkout forms and URL-safe WhatsApp order message previews.",
     ],
-    stack: ["Laravel", "PHP", "Svelte", "Inertia.js", "Tailwind CSS", "MySQL", "Redis", "Docker"],
+    stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Three.js", "GSAP", "Lenis"],
     mockup: {
-      cover: "/projects/absensi.png",
-      gallery: ["/projects/absensi-dashboard.png"],
+      cover: "/projects/kopilur.png",
+      gallery: ["/projects/kopilur-menu.png"],
     },
     links: {
-      repo: "https://github.com/hayican/absensi_website",
+      repo: "https://github.com/hayican/kopilur",
     },
   },
   {
