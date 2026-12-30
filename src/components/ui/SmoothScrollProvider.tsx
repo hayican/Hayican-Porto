@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -94,6 +94,7 @@ export function SmoothScrollProvider({
   route?: RouteKind;
 }) {
   const { reducedMotion } = useSceneUI();
+  const didInitialResetRef = useRef(false);
 
   useEffect(() => {
     setSceneUIState(
@@ -134,6 +135,35 @@ export function SmoothScrollProvider({
 
   useEffect(() => {
     const sync = () => updateScrollMetrics(route);
+    let shouldResetToTop = false;
+
+    if (route === "home" && !didInitialResetRef.current) {
+      didInitialResetRef.current = true;
+      if ("scrollRestoration" in window.history) {
+        window.history.scrollRestoration = "manual";
+      }
+      const navEntry = performance.getEntriesByType("navigation")[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      const isReload = navEntry?.type === "reload";
+      shouldResetToTop = isReload || !window.location.hash;
+
+      if (shouldResetToTop) {
+        if (isReload && window.location.hash) {
+          window.history.replaceState(
+            null,
+            "",
+            window.location.pathname + window.location.search,
+          );
+        }
+        window.scrollTo({
+          top: 0,
+          left: 0,
+          behavior: "instant" as ScrollBehavior,
+        });
+      }
+    }
+
     sync();
 
     const useLenis =
@@ -141,6 +171,7 @@ export function SmoothScrollProvider({
 
     let lenis: Lenis | null = null;
     let rafId = 0;
+    let resetRafId = 0;
 
     if (useLenis) {
       lenis = new Lenis({
@@ -148,6 +179,10 @@ export function SmoothScrollProvider({
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
       });
+
+      if (shouldResetToTop) {
+        lenis.scrollTo(0, { immediate: true });
+      }
 
       lenis.on("scroll", () => {
         sync();
@@ -161,12 +196,20 @@ export function SmoothScrollProvider({
       rafId = window.requestAnimationFrame(raf);
     }
 
+    if (shouldResetToTop) {
+      resetRafId = window.requestAnimationFrame(() => {
+        sync();
+        ScrollTrigger.refresh();
+      });
+    }
+
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
+      if (resetRafId) window.cancelAnimationFrame(resetRafId);
       if (rafId) window.cancelAnimationFrame(rafId);
       lenis?.destroy();
     };
