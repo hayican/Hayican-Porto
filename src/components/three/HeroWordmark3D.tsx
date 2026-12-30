@@ -60,6 +60,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 export function HeroWordmark3D() {
   const meshRef = useRef<THREE.Mesh>(null);
+  const introRef = useRef(0);
   const { size, camera, viewport } = useThree();
 
   const canvas = useMemo(() => {
@@ -88,7 +89,7 @@ export function HeroWordmark3D() {
       uniforms: {
         uMap: { value: texture },
         uBg: { value: new THREE.Color("#F7FAFC") },
-        uOpacity: { value: 1 },
+        uOpacity: { value: 0 },
       },
       transparent: false,
       depthWrite: false,
@@ -140,11 +141,20 @@ export function HeroWordmark3D() {
     return { w, h: w * (CANVAS_H / CANVAS_W), restY: vp.height * 0.22 };
   }, [viewport, camera, size.width, size.height]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const mesh = meshRef.current;
     if (!mesh || !material) return;
 
+    const dt = Math.min(delta, 0.05);
     const currentUI = getSceneUIState();
+    const isReduced = currentUI.reducedMotion;
+    if (isReduced) {
+      introRef.current = 1;
+    } else if (currentUI.isLoaded && introRef.current < 1) {
+      introRef.current = Math.min(1, introRef.current + dt / 0.9);
+    }
+    const intro = 1 - Math.pow(1 - introRef.current, 3);
+
     const heroP = THREE.MathUtils.clamp(sceneMotion.heroProgress, 0, 1);
     const show =
       size.width >= 768 && currentUI.activeRoute === "home" && heroP < 0.95;
@@ -152,8 +162,16 @@ export function HeroWordmark3D() {
     mesh.visible = show;
     if (!show) return;
 
-    mesh.position.y = planeDims.restY + heroP * 2.6;
-    material.uniforms.uOpacity.value = 1 - smoothstep(0.35, 0.85, heroP);
+    // Counter-parallax opposite to cursor so HAYICAN sits deep behind the 3D H
+    const targetX = isReduced ? 0 : -sceneMotion.pointerX * 0.24;
+    const parallaxY = isReduced ? 0 : -sceneMotion.pointerY * 0.14;
+    const introY = THREE.MathUtils.lerp(-0.18, 0, intro);
+    const targetY = planeDims.restY + heroP * 2.6 + introY + parallaxY;
+
+    mesh.position.x = isReduced ? 0 : THREE.MathUtils.damp(mesh.position.x, targetX, 5.2, dt);
+    mesh.position.y = isReduced ? targetY : THREE.MathUtils.damp(mesh.position.y, targetY, 6.0, dt);
+    mesh.scale.setScalar(THREE.MathUtils.lerp(0.93, 1.0, intro));
+    material.uniforms.uOpacity.value = intro * (1 - smoothstep(0.35, 0.85, heroP));
   });
 
   if (!material) return null;

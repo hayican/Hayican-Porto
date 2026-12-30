@@ -91,6 +91,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 export function LiquidSculpture() {
   const groupRef = useRef<THREE.Group>(null);
+  const introRef = useRef(0);
   const { scene } = useGLTF(MODEL_PATH, true);
 
   const geometry = useMemo(() => {
@@ -147,6 +148,13 @@ export function LiquidSculpture() {
       return;
     }
 
+    if (isReduced) {
+      introRef.current = 1;
+    } else if (currentUI.isLoaded && introRef.current < 1) {
+      introRef.current = Math.min(1, introRef.current + dt / 0.9);
+    }
+    const intro = 1 - Math.pow(1 - introRef.current, 3);
+
     const inAbout = currentUI.activeSection === "about" || aboutP > 0.001;
     // Stage 2 (workEnter 0.28 -> 0.68): fast snappy camera dive straight through the 3D H
     const dive = THREE.MathUtils.clamp((workEnter - 0.28) / 0.4, 0, 1);
@@ -155,24 +163,27 @@ export function LiquidSculpture() {
     // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
     // Stage 1 (0.00..0.28): hold calm & centered while stack logos pixel-burn away.
     // Stage 2 (0.28..0.68): fast camera dive straight THROUGH center gap of the H.
-    const baseScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
+    const introScale = THREE.MathUtils.lerp(0.78, 1.0, intro);
+    const baseScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin)) * introScale;
     const baseZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
     const targetScale = THREE.MathUtils.lerp(baseScale, 3.2, diveEased);
     const targetZ = THREE.MathUtils.lerp(baseZ, 7.5, diveEased);
-    const targetX = 0;
+    const targetX = isReduced ? 0 : sceneMotion.pointerX * 0.12 * (1 - heroP) * (1 - diveEased);
 
     const floatY = isReduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
-    const baseY = floatY - (inAbout ? 0.06 : heroP * 0.12);
+    const pointerDriftY = isReduced ? 0 : sceneMotion.pointerY * 0.08 * (1 - heroP);
+    const baseY = floatY + pointerDriftY - (inAbout ? 0.06 : heroP * 0.12);
     const targetY = THREE.MathUtils.lerp(baseY, 0, diveEased);
 
     const pointerTiltY = isReduced ? 0 : sceneMotion.pointerX * 0.26 * (1 - diveEased);
     const pointerTiltX = isReduced ? 0 : -sceneMotion.pointerY * 0.16 * (1 - diveEased);
     const idleSpin = isReduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14 * (1 - diveEased);
+    const introRotY = THREE.MathUtils.lerp(0.55, 0, intro) * (1 - diveEased);
 
     // One full 360-degree spin on entering /02 Capabilities + align straight front-on for dive
     const spinRadians = aboutSpin * Math.PI * 2 + sceneMotion.aboutVortex * 0.65;
     const frontAligned = Math.round(spinRadians / (Math.PI * 2)) * Math.PI * 2;
-    const targetRotY = idleSpin + pointerTiltY + THREE.MathUtils.lerp(spinRadians, frontAligned, diveEased);
+    const targetRotY = introRotY + idleSpin + pointerTiltY + THREE.MathUtils.lerp(spinRadians, frontAligned, diveEased);
     const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
 
     const speed = isReduced ? 14 : dive > 0 ? 10 : 4.2;
