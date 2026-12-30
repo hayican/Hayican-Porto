@@ -159,6 +159,31 @@ export const projects: ProjectItem[] = [
       repo: "https://github.com/hayican/absensi_website",
     },
   },
+  {
+    id: "06",
+    slug: "sole-district",
+    title: "SoleDistrict",
+    category: "Fullstack",
+    role: "Fullstack Developer",
+    year: 2026,
+    summary:
+      "Full-stack sneaker e-commerce platform in a Laravel 11 API and React + Vite monorepo, featuring curated drops, dynamic catalog filtering, cart checkout, and an admin management dashboard.",
+    challenge:
+      "Sneaker storefronts need snappy catalog browsing alongside strict server-side stock and order integrity. The monorepo needed clean separation between the Laravel REST API and React SPA without complicating local development.",
+    solution: [
+      "Built the React 19 + Vite + Tailwind CSS storefront covering home drops, product details, shopping cart, and customer order history.",
+      "Engineered the Laravel 11 REST API and MySQL schema for secure user authentication, role-based admin controls, and checkout order processing.",
+      "Connected the frontend and backend via typed Axios clients with protected admin routes for inventory and order management.",
+    ],
+    stack: ["Laravel", "PHP", "React", "Vite", "Tailwind CSS", "MySQL", "Axios"],
+    mockup: {
+      cover: "/projects/sole-district.png",
+      gallery: ["/projects/sole-district-catalog.png"],
+    },
+    links: {
+      repo: "https://github.com/hayican/sole-district-monorepo",
+    },
+  },
 ];
 
 export function getProjectBySlug(slug: string): ProjectItem | undefined {
