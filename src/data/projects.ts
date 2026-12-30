@@ -33,23 +33,29 @@ export type AdjacentProjects = {
 export const projects: ProjectItem[] = [
   {
     id: "01",
-    slug: "atlas-inventory",
-    title: "Atlas Inventory",
+    slug: "laporpak",
+    title: "LaporPAK!",
     category: "Fullstack",
-    role: "Fullstack Developer",
+    role: "Frontend & Interactive Map",
     year: 2026,
     summary:
-      "Multi-tenant inventory and order management for small distributors, replacing spreadsheet workflows with one shared operational system.",
+      "Two-way public infrastructure reporting and civic audit platform for Surabaya-Sidoarjo, combining live WebRTC field capture, GPS geofencing, and interactive Leaflet risk mapping.",
     challenge:
-      "Distributors tracked stock across spreadsheets and chat threads, so counts drifted and orders were duplicated. The system needed strict tenant isolation, atomic stock movements, and a UI operators could learn in one shift.",
+      "Conventional civic reporting channels suffered from unverified gallery uploads, opaque agency handoffs, and one-way ticket closures. The platform needed anti-spoofing field verification, real-time spatial visibility, and citizen-backed closure validation.",
     solution: [
-      "Modeled tenants, warehouses, and stock movements in PostgreSQL with tenant-scoped queries and transactional writes.",
-      "Built a Next.js operations dashboard with typed server actions, optimistic updates, and server-side pagination.",
-      "Added role-based access, barcode scanning for stock adjustments, and CSV import/export for onboarding.",
+      "Built the citizen web interface, custom mascots, and interactive Leaflet infrastructure risk map covering Surabaya-Sidoarjo with live status filters and ticket popups.",
+      "Integrated live WebRTC camera capture with GPS geofencing (<=50m) and client-side NSFW screening via TensorFlow.js before submission.",
+      "Connected eight municipal agency workspaces with locked SLA timers, two-way citizen re-validation, and a SHA-256 cryptographic audit chain.",
     ],
-    stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Tailwind CSS", "Auth.js"],
-    mockup: {},
-    links: {},
+    stack: ["React", "TypeScript", "Tailwind CSS", "Leaflet", "Express.js", "Prisma", "Supabase"],
+    mockup: {
+      cover: "/projects/laporpak.png",
+      gallery: ["/projects/laporpak-map.png"],
+    },
+    links: {
+      live: "https://laporpak-techcomfest2027.vercel.app",
+      repo: "https://github.com/hayican/laporpak-techcomfest2027",
+    },
   },
   {
     id: "02",
