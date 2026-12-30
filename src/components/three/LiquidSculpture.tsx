@@ -92,7 +92,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 export function LiquidSculpture() {
   const groupRef = useRef<THREE.Group>(null);
   const introRef = useRef(0);
-  const { scene } = useGLTF(MODEL_PATH, true);
+  const { scene } = useGLTF(MODEL_PATH, "/draco/");
 
   const geometry = useMemo(() => {
     let found: THREE.BufferGeometry | null = null;
@@ -211,4 +211,4 @@ export function LiquidSculpture() {
   );
 }
 
-useGLTF.preload(MODEL_PATH, true);
+useGLTF.preload(MODEL_PATH, "/draco/");

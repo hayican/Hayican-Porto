@@ -18,7 +18,6 @@ import {
   setSceneUIState,
   subscribeSceneUI,
 } from "@/lib/sceneState";
-import { StudioEnvironment } from "./StudioEnvironment";
 import { HeroWordmark3D } from "./HeroWordmark3D";
 import { LiquidSculpture } from "./LiquidSculpture";
 import { PostEffects } from "./PostEffects";
@@ -172,7 +171,6 @@ export function SceneCanvas() {
             }}
           >
             <DynamicBackground />
-            <StudioEnvironment />
             <LoadProgressTracker />
             <Suspense fallback={null}>
               <HeroWordmark3D />
