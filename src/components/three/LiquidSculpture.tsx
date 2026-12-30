@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useFBO, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { getSceneUIState, sceneMotion } from "@/lib/sceneState";
 
@@ -14,6 +14,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uReduced;
   varying vec3 vViewNormal;
   varying vec3 vViewPos;
+  varying vec3 vObjPos;
 
   void main() {
     float motion = 1.0 - uReduced;
@@ -40,6 +41,7 @@ const VERTEX_SHADER = /* glsl */ `
     );
 
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    vObjPos = p;
     vViewNormal = normalize(normalMatrix * bentNormal);
     vViewPos = -mvPos.xyz;
     gl_Position = projectionMatrix * mvPos;
@@ -47,67 +49,130 @@ const VERTEX_SHADER = /* glsl */ `
 `;
 
 const FRAGMENT_SHADER = /* glsl */ `
-  uniform sampler2D uBackTex;
-  uniform vec2 uResolution;
+  uniform float uTime;
+  uniform vec2 uPointer;
+  uniform float uReduced;
   uniform float uIsLight;
   varying vec3 vViewNormal;
   varying vec3 vViewPos;
+  varying vec3 vObjPos;
+
+  float hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float vnoise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+    return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+  }
+
+  float fbm(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += vnoise(p) * a;
+      p = p * 2.03 + vec3(13.1, 7.7, 5.3);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  vec3 thermalRamp(float t) {
+    vec3 c0 = vec3(0.0015, 0.0022, 0.0030); // #05070A
+    vec3 c1 = vec3(0.0, 0.091, 1.0);         // #0055FF
+    vec3 c2 = vec3(0.90, 0.94, 0.96);        // #F7FAFC
+    vec3 c3 = vec3(1.0, 0.102, 0.0);         // #FF5A00
+    vec3 c4 = vec3(0.76, 1.0, 0.0);          // #E2FF00
+
+    vec3 col = mix(c0, c1, smoothstep(0.00, 0.25, t));
+    col = mix(col, c2, smoothstep(0.25, 0.50, t));
+    col = mix(col, c3, smoothstep(0.50, 0.75, t));
+    col = mix(col, c4, smoothstep(0.75, 0.92, t));
+    return col;
+  }
 
   void main() {
-    vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
     vec3 N = normalize(vViewNormal);
     vec3 V = normalize(vViewPos);
+    float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.6);
 
-    // Clean 9-tap frosted blur on single refracted UV (zero RGB split / rainbow)
-    vec2 refractUv = screenUv + N.xy * 0.024;
-    float r = 0.012;
-    vec3 blurred = texture2D(uBackTex, clamp(refractUv, vec2(0.002), vec2(0.998))).rgb * 2.0;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(r, 0.0), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(-r, 0.0), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(0.0, r), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(0.0, -r), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(r * 0.707, r * 0.707), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(-r * 0.707, r * 0.707), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(r * 0.707, -r * 0.707), vec2(0.002), vec2(0.998))).rgb;
-    blurred += texture2D(uBackTex, clamp(refractUv + vec2(-r * 0.707, -r * 0.707), vec2(0.002), vec2(0.998))).rgb;
-    blurred /= 10.0;
+    // 3-point soft ceramic lighting + subtle crease AO shading
+    vec3 keyL = normalize(vec3(-0.55, 0.70, 0.62));
+    vec3 fillL = normalize(vec3(0.25, 0.92, 0.28));
+    float key = smoothstep(-0.35, 1.0, dot(N, keyL));
+    float fill = clamp(dot(N, fillL) * 0.5 + 0.5, 0.0, 1.0);
+    float satin = pow(max(dot(N, normalize(keyL + V)), 0.0), 18.0);
+    float ao = clamp(
+      0.70 + 0.30 * smoothstep(-0.4, 0.85, N.y * 0.5 + N.z * 0.5) -
+        0.18 * exp(-dot(vObjPos.xy, vObjPos.xy) * 2.2),
+      0.32,
+      1.0
+    );
 
-    float invLuma = clamp(1.0 - dot(blurred, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    float clayTone = clamp(key * 0.72 + fill * 0.28, 0.0, 1.0) * ao;
 
-    // 3D directional lighting for sculpted volume
-    vec3 L = normalize(vec3(0.45, 0.75, 0.6));
-    float diffuse = 0.55 + 0.45 * max(dot(N, L), 0.0);
-    float spec = pow(max(dot(reflect(-L, N), V), 0.0), 32.0) * 0.22;
+    // Dark matte obsidian-charcoal clay (#070D12 -> #15222E -> #283A4A)
+    vec3 dShadow = vec3(0.003, 0.006, 0.009);
+    vec3 dMid = vec3(0.011, 0.022, 0.036);
+    vec3 dHi = vec3(0.034, 0.058, 0.090);
+    vec3 darkClay = mix(dShadow, dMid, smoothstep(0.0, 0.55, clayTone));
+    darkClay = mix(darkClay, dHi, smoothstep(0.45, 1.0, clayTone));
+    darkClay += vec3(0.06, 0.095, 0.13) * (satin * 0.38 + fresnel * 0.55);
 
-    // Dark mode: cool frosted-slate pearl body (< 0.88 bloom) + deep charcoal inverted text
-    vec3 darkCol = mix(vec3(0.018, 0.028, 0.040), vec3(0.46, 0.52, 0.57), invLuma) * diffuse;
-    darkCol = min(darkCol + vec3(0.969, 0.980, 0.988) * spec, vec3(0.84));
+    // Light matte ceramic white clay (#C4D2DC -> #ECF2F6 -> #FFFFFF)
+    vec3 lShadow = vec3(0.54, 0.63, 0.70);
+    vec3 lMid = vec3(0.76, 0.82, 0.86);
+    vec3 lHi = vec3(0.88, 0.90, 0.92);
+    vec3 lightClay = mix(lShadow, lMid, smoothstep(0.0, 0.58, clayTone));
+    lightClay = mix(lightClay, lHi, smoothstep(0.52, 1.0, clayTone));
+    lightClay += vec3(0.06, 0.07, 0.08) * satin;
 
-    // Light mode: sculpted obsidian-navy body + soft glowing white inverted text
-    vec3 lightBase = mix(vec3(0.014, 0.036, 0.062), vec3(0.82, 0.87, 0.90), invLuma);
-    float lightShade = mix(diffuse, 0.85 + 0.15 * diffuse, smoothstep(0.25, 0.75, invLuma));
-    vec3 lightCol = lightBase * lightShade + vec3(0.969, 0.980, 0.988) * spec;
+    vec3 clayCol = mix(darkClay, lightClay, uIsLight);
 
-    vec3 col = mix(darkCol, lightCol, uIsLight);
+    // Organic noise-warped thermal wave sweep + subtle pointer wake
+    float n1 = fbm(vObjPos * 1.45 + vec3(uTime * 0.16, -uTime * 0.12, uTime * 0.1));
+    float n2 = fbm(vObjPos * 2.6 - vec3(uTime * 0.12, uTime * 0.18, -uTime * 0.08));
 
-    // Mode-specific neon rim: #0F85FF navy-blue (dark) / #CBFF00 yellow-lime (light)
-    float rim = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.5);
-    vec3 rimCol = mix(vec3(0.06, 0.52, 1.0), vec3(0.796, 1.0, 0.0), uIsLight);
-    float rimAmt = clamp(rim * mix(0.85, 0.88, uIsLight), 0.0, 0.92);
-    col = mix(col, rimCol, rimAmt);
+    float diag = vObjPos.y * 0.78 + vObjPos.x * 0.42 + (n1 - 0.5) * 1.15;
+    float sweepCenter = sin(uTime * 0.42) * 1.05;
+    float sweepMask = 1.0 - smoothstep(0.18, 0.54, abs(diag - sweepCenter));
 
-    gl_FragColor = vec4(col, 1.0);
+    float ptrDist = length(vObjPos.xy - uPointer * vec2(0.95, 1.15)) + (n2 - 0.5) * 0.38;
+    float ptrMask = (1.0 - smoothstep(0.20, 0.60, ptrDist)) * (1.0 - uReduced) * 0.85;
+
+    float waveMask = clamp(max(sweepMask, ptrMask), 0.0, 1.0);
+
+    float heatT = clamp(fresnel * 0.42 + (N.y * 0.5 + 0.5) * 0.28 + n2 * 0.52 - 0.12, 0.0, 1.0);
+    vec3 thermalCol = thermalRamp(heatT);
+
+    vec3 finalCol = mix(clayCol, thermalCol, waveMask * 0.92);
+    finalCol = min(finalCol, vec3(0.95));
+
+    gl_FragColor = vec4(finalCol, 1.0);
   }
 `;
 
 export function LiquidSculpture() {
   const groupRef = useRef<THREE.Group>(null);
-  const resolutionRef = useRef(new THREE.Vector2(1, 1));
   const { scene } = useGLTF(MODEL_PATH, true);
-  const fbo = useFBO(512, 512, {
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-  });
 
   const geometry = useMemo(() => {
     let found: THREE.BufferGeometry | null = null;
@@ -125,8 +190,6 @@ export function LiquidSculpture() {
         vertexShader: VERTEX_SHADER,
         fragmentShader: FRAGMENT_SHADER,
         uniforms: {
-          uBackTex: { value: fbo.texture },
-          uResolution: { value: new THREE.Vector2(1, 1) },
           uTime: { value: 0 },
           uPointer: { value: new THREE.Vector2(0, 0) },
           uReduced: { value: 0 },
@@ -135,7 +198,7 @@ export function LiquidSculpture() {
         transparent: false,
         depthWrite: true,
       }),
-    [fbo.texture]
+    []
   );
 
   useEffect(() => {
@@ -195,6 +258,7 @@ export function LiquidSculpture() {
     const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
 
     const speed = isReduced ? 14 : dive > 0 ? 10 : 4.2;
+    group.visible = true;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);
     group.position.y = THREE.MathUtils.damp(group.position.y, targetY, speed, dt);
     group.position.z = THREE.MathUtils.damp(group.position.z, targetZ, speed, dt);
@@ -204,20 +268,7 @@ export function LiquidSculpture() {
     const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, speed, dt);
     group.scale.setScalar(nextScale);
 
-    // Capture backdrop scene into FBO with the sculpture hidden
-    const gl = state.gl;
-    const prevTarget = gl.getRenderTarget();
-    group.visible = false;
-    gl.setRenderTarget(fbo);
-    gl.render(state.scene, state.camera);
-    gl.setRenderTarget(prevTarget);
-    group.visible = true;
-
-    // Match drawingBuffer pixels 1:1 with gl_FragCoord.xy under DPR scaling
-    gl.getDrawingBufferSize(resolutionRef.current);
-    material.uniforms.uBackTex.value = fbo.texture;
-    material.uniforms.uResolution.value.copy(resolutionRef.current);
-    material.uniforms.uTime.value = state.clock.elapsedTime;
+    material.uniforms.uTime.value = isReduced ? 0 : state.clock.elapsedTime;
     material.uniforms.uPointer.value.set(sceneMotion.pointerX, sceneMotion.pointerY);
     material.uniforms.uReduced.value = isReduced ? 1 : 0;
     material.uniforms.uIsLight.value = currentUI.theme === "light" ? 1 : 0;
