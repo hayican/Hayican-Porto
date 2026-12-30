@@ -428,6 +428,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uHover;
   uniform float uFlash;
+  uniform float uFade;
   varying vec2 vUv;
 
   void main() {
@@ -443,6 +444,9 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 col = tex.rgb * (1.0 + uHover * 0.10)
       + crtPhosphor * uFlash * 1.15
       + mix(ice, lime, 0.72) * border * 0.85;
+
+    // Dissolve seamlessly into dark obsidian footer (#061119) on contact exit
+    col = mix(col, vec3(0.0235, 0.0667, 0.0980), uFade);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -498,7 +502,9 @@ export function ProjectStage3D() {
 
   const inWorkWindow =
     ui.activeRoute === "home" &&
-    ui.activeSection !== "contact" &&
+    (ui.activeSection === "work" ||
+      ui.activeSection === "about" ||
+      ui.activeSection === "contact") &&
     size.width >= 768;
 
   const isActive = inWorkWindow;
@@ -521,6 +527,7 @@ export function ProjectStage3D() {
           uScale: { value: new THREE.Vector2(0.04, 0.028) },
           uHover: { value: 0 },
           uFlash: { value: 0 },
+          uFade: { value: 0 },
         },
         transparent: false,
         depthWrite: true,
@@ -568,7 +575,7 @@ export function ProjectStage3D() {
     const dom = gl.domElement;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (sceneMotion.workEnter < 0.72) return;
+      if (sceneMotion.workEnter < 0.72 || sceneMotion.contactEnter > 0.15) return;
       dragRef.current.active = true;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
@@ -615,9 +622,10 @@ export function ProjectStage3D() {
 
     const dt = Math.min(delta, 0.05);
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
+    const contactEnter = THREE.MathUtils.clamp(sceneMotion.contactEnter, 0, 1);
 
-    // Stage 3 (workEnter 0.68 -> 1.00): hidden until H finishes passing camera
-    if (!inWorkWindow || workEnter < 0.68) {
+    // Stage 3 (workEnter 0.68 -> 1.00): hidden until H finishes passing camera or footer covers fully
+    if (!inWorkWindow || workEnter < 0.68 || contactEnter >= 0.98) {
       stage.visible = false;
       if (hoveredSlotRef.current !== null) {
         hoveredSlotRef.current = null;
@@ -627,9 +635,26 @@ export function ProjectStage3D() {
       return;
     }
 
+    if (contactEnter > 0.15) {
+      dragRef.current.active = false;
+      if (hoveredSlotRef.current !== null) {
+        hoveredSlotRef.current = null;
+        document.body.style.cursor = "auto";
+        setSceneUIState({ hoveredProjectIndex: null });
+      }
+    }
+
     stage.visible = true;
-    stage.position.z = REST_Z;
-    stage.scale.setScalar(1);
+    const exitEase = contactEnter * contactEnter * (3 - 2 * contactEnter);
+    const targetY = exitEase * 2.9;
+    const targetZ = REST_Z - exitEase * 3.6;
+    const targetScale = 1 - exitEase * 0.16;
+    stage.position.y = THREE.MathUtils.damp(stage.position.y, targetY, 8.5, dt);
+    stage.position.z = THREE.MathUtils.damp(stage.position.z, targetZ, 8.5, dt);
+    const nextScale = THREE.MathUtils.damp(stage.scale.x, targetScale, 8.5, dt);
+    stage.scale.setScalar(nextScale);
+
+    const fade = THREE.MathUtils.smoothstep(contactEnter, 0.45, 0.96);
 
     const crtMaster = THREE.MathUtils.clamp((workEnter - 0.68) / 0.32, 0, 1);
 
@@ -693,8 +718,10 @@ export function ProjectStage3D() {
       mat.uniforms.uTilePos.value.set(wx, wy);
       mat.uniforms.uScale.value.set(sx, sy);
       mat.uniforms.uFlash.value = flash;
+      mat.uniforms.uFade.value = fade;
 
-      const isHovered = localOn >= 0.9 && hoveredSlotRef.current === i;
+      const isHovered =
+        localOn >= 0.9 && contactEnter <= 0.15 && hoveredSlotRef.current === i;
       mat.uniforms.uHover.value = THREE.MathUtils.damp(
         mat.uniforms.uHover.value,
         isHovered ? 1 : 0,
@@ -707,7 +734,7 @@ export function ProjectStage3D() {
   if (blueprintTextures.length === 0) return null;
 
   return (
-    <group ref={stageRef} visible={false}>
+    <group ref={stageRef} visible={false} position={[0, 0, REST_Z]}>
       {GRID_SLOTS.map((slot, idx) => {
         const project = projects[slot.projectIndex];
         return (
@@ -719,7 +746,7 @@ export function ProjectStage3D() {
             geometry={geometry}
             material={materials[idx]}
             onPointerOver={(e) => {
-              if (!isActive || sceneMotion.workEnter < 0.72) return;
+              if (!isActive || sceneMotion.workEnter < 0.72 || sceneMotion.contactEnter > 0.15) return;
               e.stopPropagation();
               hoveredSlotRef.current = idx;
               setSceneUIState({ hoveredProjectIndex: slot.projectIndex });
@@ -734,7 +761,13 @@ export function ProjectStage3D() {
               }
             }}
             onClick={(e) => {
-              if (!isActive || sceneMotion.workEnter < 0.72 || dragRef.current.distance >= 6) return;
+              if (
+                !isActive ||
+                sceneMotion.workEnter < 0.72 ||
+                sceneMotion.contactEnter > 0.15 ||
+                dragRef.current.distance >= 6
+              )
+                return;
               e.stopPropagation();
               document.body.style.cursor = "auto";
               router.push(`/work/${project.slug}`);
