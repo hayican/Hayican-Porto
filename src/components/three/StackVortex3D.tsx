@@ -83,21 +83,22 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "svelte": {
-      ctx.strokeStyle = "#FF3E00";
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.moveTo(32, -46);
-      ctx.bezierCurveTo(6, -66, -42, -48, -38, -16);
-      ctx.bezierCurveTo(-34, 8, 36, -6, 38, 22);
-      ctx.bezierCurveTo(40, 52, -8, 66, -34, 46);
-      ctx.stroke();
+      // Official Svelte viewBox 0 0 98.1 118 scaled and centered
+      const s = 132 / 118;
+      ctx.scale(s, s);
+      ctx.translate(-98.1 / 2, -118 / 2);
 
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(-14, -22);
-      ctx.bezierCurveTo(12, -16, 18, 12, -10, 24);
-      ctx.stroke();
+      const outer = new Path2D(
+        "M91.8 15.6C80.9-.1 59.2-4.7 43.6 5.2L16.1 22.8C8.6 27.5 3.4 35.2 1.9 43.9c-1.3 7.3-.2 14.8 3.3 21.3-2.4 3.6-4 7.6-4.7 11.8-1.6 8.9.5 18.1 5.7 25.4 11 15.7 32.6 20.3 48.2 10.4l27.5-17.5c7.5-4.7 12.7-12.4 14.2-21.1 1.3-7.3.2-14.8-3.3-21.3 2.4-3.6 4-7.6 4.7-11.8 1.7-9-.4-18.2-5.7-25.5"
+      );
+      const inner = new Path2D(
+        "M40.9 103.9c-8.9 2.3-18.2-1.2-23.4-8.7-3.2-4.4-4.4-9.9-3.5-15.3.2-.9.4-1.7.6-2.6l.5-1.6 1.4 1c3.3 2.4 6.9 4.2 10.8 5.4l1 .3-.1 1c-.1 1.4.3 2.9 1.1 4.1 1.6 2.3 4.4 3.4 7.1 2.7.6-.2 1.2-.4 1.7-.7L65.5 72c1.4-.9 2.3-2.2 2.6-3.8.3-1.6-.1-3.3-1-4.6-1.6-2.3-4.4-3.3-7.1-2.6-.6.2-1.2.4-1.7.7l-10.5 6.7c-1.7 1.1-3.6 1.9-5.6 2.4-8.9 2.3-18.2-1.2-23.4-8.7-3.1-4.4-4.4-9.9-3.4-15.3.9-5.2 4.1-9.9 8.6-12.7l27.5-17.5c1.7-1.1 3.6-1.9 5.6-2.5 8.9-2.3 18.2 1.2 23.4 8.7 3.2 4.4 4.4 9.9 3.5 15.3-.2.9-.4 1.7-.7 2.6l-.5 1.6-1.4-1c-3.3-2.4-6.9-4.2-10.8-5.4l-1-.3.1-1c.1-1.4-.3-2.9-1.1-4.1-1.6-2.3-4.4-3.3-7.1-2.6-.6.2-1.2.4-1.7.7L32.4 46.1c-1.4.9-2.3 2.2-2.6 3.8s.1 3.3 1 4.6c1.6 2.3 4.4 3.3 7.1 2.6.6-.2 1.2-.4 1.7-.7l10.5-6.7c1.7-1.1 3.6-1.9 5.6-2.5 8.9-2.3 18.2 1.2 23.4 8.7 3.2 4.4 4.4 9.9 3.5 15.3-.9 5.2-4.1 9.9-8.6 12.7l-27.5 17.5c-1.7 1.1-3.6 1.9-5.6 2.5"
+      );
+
+      ctx.fillStyle = "#FF3E00";
+      ctx.fill(outer);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill(inner);
       break;
     }
 
@@ -243,53 +244,105 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "rust": {
-      const teeth = 14;
-      ctx.strokeStyle = "#DEA584";
-      ctx.lineWidth = 7;
+      const RUST = "#F74C00";
+      ctx.fillStyle = RUST;
+
+      // 32-tooth outer circular gear + inner cavity with 5 mounting tabs + 5 cutout holes
       ctx.beginPath();
-      for (let i = 0; i < teeth * 2; i++) {
-        const a = (Math.PI * i) / teeth;
-        const r = i % 2 === 0 ? 62 : 50;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+      const teeth = 32;
+      const outerR = 66;
+      const rootR = 59;
+      const step = (Math.PI * 2) / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const a = i * step - Math.PI / 2;
+        const pts: [number, number][] = [
+          [a, rootR],
+          [a + step * 0.18, outerR],
+          [a + step * 0.52, outerR],
+          [a + step * 0.7, rootR],
+        ];
+        pts.forEach(([ang, r], j) => {
+          const px = Math.cos(ang) * r;
+          const py = Math.sin(ang) * r;
+          if (i === 0 && j === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
       }
       ctx.closePath();
-      ctx.stroke();
 
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 37, 0, Math.PI * 2);
-      ctx.stroke();
+      // Inner gear wall curving inward into 5 triangular tabs spaced at 72 deg
+      const innerR = 50.5;
+      const tabCtrlR = 28; // quadratic midpoint hits ~38.4px
+      const tabHalf = 0.28;
+      const tabCount = 5;
+      const tabStep = (Math.PI * 2) / tabCount;
+      for (let i = 0; i < tabCount; i++) {
+        const center = i * tabStep - Math.PI / 2;
+        const nextCenter = (i + 1) * tabStep - Math.PI / 2;
+        const startA = center - tabHalf;
+        const endA = center + tabHalf;
+        const nextStartA = nextCenter - tabHalf;
 
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "900 46px Georgia, serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("R", 0, 3);
-      break;
-    }
-
-    case "blade": {
-      ctx.fillStyle = "#FF2D20";
-      ctx.beginPath();
-      ctx.moveTo(0, -64);
-      ctx.lineTo(44, -6);
-      ctx.lineTo(0, 64);
-      ctx.lineTo(-44, -6);
+        const sx = Math.cos(startA) * innerR;
+        const sy = Math.sin(startA) * innerR;
+        if (i === 0) ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(
+          Math.cos(center) * tabCtrlR,
+          Math.sin(center) * tabCtrlR,
+          Math.cos(endA) * innerR,
+          Math.sin(endA) * innerR
+        );
+        ctx.arc(0, 0, innerR, endA, nextStartA);
+      }
       ctx.closePath();
-      ctx.fill();
 
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 6;
+      // 5 circular mounting holes centered inside each tab
+      const holeDist = 46.2;
+      const holeR = 3.8;
+      for (let i = 0; i < tabCount; i++) {
+        const center = i * tabStep - Math.PI / 2;
+        const hx = Math.cos(center) * holeDist;
+        const hy = Math.sin(center) * holeDist;
+        ctx.moveTo(hx + holeR, hy);
+        ctx.arc(hx, hy, holeR, 0, Math.PI * 2);
+      }
+      ctx.fill("evenodd");
+
+      // Heavy industrial slab-serif capital 'R' with D-bowl cutout and upward-hooked leg
+      ctx.save();
+      ctx.translate(-2, 0);
       ctx.beginPath();
-      ctx.moveTo(0, -48);
-      ctx.lineTo(0, 48);
-      ctx.moveTo(-22, -6);
-      ctx.lineTo(22, -6);
-      ctx.stroke();
+      ctx.moveTo(-31, -25);
+      ctx.lineTo(8, -25);
+      ctx.bezierCurveTo(24, -25, 31, -17, 31, -7);
+      ctx.bezierCurveTo(31, 0, 26, 4, 19, 6);
+      ctx.bezierCurveTo(24, 8, 25, 15, 29, 15);
+      ctx.quadraticCurveTo(31, 15, 31, 11);
+      ctx.lineTo(37, 11);
+      ctx.lineTo(37, 17);
+      ctx.bezierCurveTo(37, 24, 32, 26, 24, 26);
+      ctx.lineTo(14, 26);
+      ctx.bezierCurveTo(7, 26, 5, 16, 1, 7);
+      ctx.lineTo(-6, 7);
+      ctx.lineTo(-6, 15);
+      ctx.lineTo(2, 15);
+      ctx.lineTo(2, 26);
+      ctx.lineTo(-31, 26);
+      ctx.lineTo(-31, 15);
+      ctx.lineTo(-22, 15);
+      ctx.lineTo(-22, -14);
+      ctx.lineTo(-31, -14);
+      ctx.closePath();
+
+      // D-bowl inner cutout
+      ctx.moveTo(-6, -15);
+      ctx.lineTo(7, -15);
+      ctx.bezierCurveTo(14, -15, 16, -12, 16, -9);
+      ctx.bezierCurveTo(16, -6, 14, -3, 7, -3);
+      ctx.lineTo(-6, -3);
+      ctx.closePath();
+      ctx.fill("evenodd");
+      ctx.restore();
       break;
     }
 
