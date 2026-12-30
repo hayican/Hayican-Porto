@@ -4,6 +4,7 @@ type ProceduralMockupCardProps = {
   project: Pick<ProjectItem, "id" | "title" | "category" | "mockup">;
   imageSrc?: string;
   aspect?: "video" | "wide" | "square";
+  fit?: "cover" | "contain";
   compact?: boolean;
   label?: string;
   className?: string;
@@ -19,6 +20,7 @@ export function ProceduralMockupCard({
   project,
   imageSrc,
   aspect = "video",
+  fit = "cover",
   compact = false,
   label,
   className = "",
@@ -26,10 +28,12 @@ export function ProceduralMockupCard({
   const src = imageSrc ?? project.mockup.cover;
 
   if (src) {
+    const isContain = fit === "contain";
     return (
       <div
         className={[
-          "relative overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]",
+          "relative overflow-hidden rounded-lg border border-[var(--border-subtle)]",
+          isContain ? "bg-[#061119]" : "bg-[var(--bg-surface)]",
           ASPECT_CLASSES[aspect],
           className,
         ].join(" ")}
@@ -38,7 +42,11 @@ export function ProceduralMockupCard({
           src={src}
           alt={`${project.title} preview`}
           loading="lazy"
-          className="h-full w-full object-cover"
+          className={
+            isContain
+              ? "h-full w-full object-contain"
+              : "h-full w-full object-cover"
+          }
         />
       </div>
     );

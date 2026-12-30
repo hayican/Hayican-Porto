@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -12,18 +12,18 @@ import {
   subscribeSceneUI,
 } from "@/lib/sceneState";
 
-const COLS = 4;
+const COLS = 5;
 const ROWS = 3;
-const TILE_SIZE = 1.18;
-const GAP = 0.08;
+const TILE_SIZE = 1.48;
+const GAP = 0.14;
 const STEP = TILE_SIZE + GAP;
 const SPAN_X = COLS * STEP;
 const SPAN_Y = ROWS * STEP;
-const REST_Z = 1.35;
+const REST_Z = -0.35;
 
 // Concave inward curvature: outer edges pull toward viewer (+Z)
-const CURVE_X = 0.095;
-const CURVE_Y = 0.055;
+const CURVE_X = 0.065;
+const CURVE_Y = 0.04;
 
 function curveZAt(x: number, y: number): number {
   return x * x * CURVE_X + y * y * CURVE_Y;
@@ -33,250 +33,66 @@ function wrap(value: number, span: number): number {
   return ((((value + span * 0.5) % span) + span) % span) - span * 0.5;
 }
 
-function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem) {
-  ctx.save();
-  ctx.translate(512, 512);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+function drawCellChrome(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  project: ProjectItem
+) {
+  // Crisp hairline cell border
+  ctx.strokeStyle = "rgba(247, 250, 252, 0.14)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(2, 2, size - 4, size - 4);
 
-  const surface = "#102C40";
-  const surfaceHi = "#163B54";
-  const panelBg = "#08141E";
-  const cardBg = "#0A1C29";
-  const ink = "#F7FAFC";
-  const muted = "rgba(184, 204, 217, 0.35)";
-  const line = (a: number) => `rgba(247, 250, 252, ${a})`;
-  const lime = "#CBFF00";
+  // Corner micro-crosshairs
+  ctx.strokeStyle = "rgba(247, 250, 252, 0.28)";
+  ctx.lineWidth = 2;
+  const ch = 18;
+  [
+    [26, 26],
+    [size - 26, 26],
+    [26, size - 26],
+    [size - 26, size - 26],
+  ].forEach(([cx, cy]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - ch / 2, cy);
+    ctx.lineTo(cx + ch / 2, cy);
+    ctx.moveTo(cx, cy - ch / 2);
+    ctx.lineTo(cx, cy + ch / 2);
+    ctx.stroke();
+  });
 
-  // Subtle concentric halo backdrop
-  const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 320);
-  glow.addColorStop(0, "rgba(16, 44, 64, 0.65)");
-  glow.addColorStop(1, "rgba(5, 11, 17, 0)");
-  ctx.fillStyle = glow;
+  // Top-left category / role mono micro-tag
+  ctx.fillStyle = "#CBFF00";
   ctx.beginPath();
-  ctx.arc(0, 0, 320, 0, Math.PI * 2);
+  ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
   ctx.fill();
 
-  switch (project.id) {
-    case "01": {
-      // Atlas Inventory: stacked isometric warehouse rack + active telemetry bars
-      const layers = [-88, -12, 64];
-      layers.forEach((ly, i) => {
-        ctx.fillStyle = i === 1 ? surfaceHi : surface;
-        ctx.strokeStyle = i === 2 ? line(0.55) : line(0.22);
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(0, ly - 54);
-        ctx.lineTo(186, ly + 8);
-        ctx.lineTo(0, ly + 70);
-        ctx.lineTo(-186, ly + 8);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+  ctx.fillStyle = "#B8CCD9";
+  ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    `${project.category.toUpperCase()} · ${project.role.toUpperCase()}`,
+    72,
+    63
+  );
 
-        // Inner slot grid lines
-        ctx.strokeStyle = line(0.12);
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-93, ly - 23);
-        ctx.lineTo(93, ly + 39);
-        ctx.moveTo(93, ly - 23);
-        ctx.lineTo(-93, ly + 39);
-        ctx.stroke();
-      });
+  // Top-right crisp project title
+  ctx.fillStyle = "#F7FAFC";
+  ctx.font = "700 26px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(project.title, size - 48, 63);
 
-      // Live vertical stock bars & lime status node
-      const bars = [-110, -55, 0, 55, 110];
-      const heights = [46, 84, 128, 72, 102];
-      bars.forEach((bx, idx) => {
-        ctx.fillStyle = idx === 2 ? lime : line(0.75);
-        ctx.fillRect(bx - 10, 152 - heights[idx], 20, heights[idx]);
-      });
-      ctx.fillStyle = lime;
-      ctx.beginPath();
-      ctx.arc(0, -142, 8, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
+  // Bottom-left stack tags
+  ctx.fillStyle = "#6E8CA0";
+  ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
 
-    case "02": {
-      // Kinetik Type Specimen: architectural glyph metrics frame + wireframe 'Aa'
-      ctx.strokeStyle = line(0.14);
-      ctx.lineWidth = 2;
-      [-140, -68, 72, 140].forEach((y) => {
-        ctx.beginPath();
-        ctx.moveTo(-240, y);
-        ctx.lineTo(240, y);
-        ctx.stroke();
-      });
-      // Lime optical axis
-      ctx.strokeStyle = lime;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -190);
-      ctx.lineTo(0, 190);
-      ctx.stroke();
-
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 4;
-      ctx.font = "700 220px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.strokeText("Aa", 0, 12);
-      ctx.fillStyle = line(0.14);
-      ctx.fillText("Aa", 0, 12);
-      break;
-    }
-
-    case "03": {
-      // Runway Courier: twin mobile route mockup + waypoint polyline
-      ctx.fillStyle = panelBg;
-      ctx.strokeStyle = line(0.32);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(-142, -218, 284, 436, 36);
-      ctx.fill();
-      ctx.stroke();
-
-      // Subtle map grid inside screen
-      ctx.strokeStyle = line(0.08);
-      ctx.lineWidth = 1.5;
-      for (let i = -100; i <= 100; i += 50) {
-        ctx.beginPath();
-        ctx.moveTo(i, -172);
-        ctx.lineTo(i, 172);
-        ctx.stroke();
-      }
-      for (let j = -140; j <= 140; j += 56) {
-        ctx.beginPath();
-        ctx.moveTo(-114, j);
-        ctx.lineTo(114, j);
-        ctx.stroke();
-      }
-
-      // Courier route path
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(-76, 118);
-      ctx.lineTo(-22, 42);
-      ctx.lineTo(44, 6);
-      ctx.lineTo(26, -68);
-      ctx.lineTo(78, -126);
-      ctx.stroke();
-
-      // Waypoint markers
-      [
-        [-76, 118, false],
-        [44, 6, false],
-        [78, -126, true],
-      ].forEach(([x, y, active]) => {
-        ctx.fillStyle = active ? lime : ink;
-        ctx.beginPath();
-        ctx.arc(x as number, y as number, active ? 11 : 7, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      // Top speaker notch
-      ctx.fillStyle = muted;
-      ctx.fillRect(-38, -196, 76, 6);
-      break;
-    }
-
-    case "04": {
-      // Ledgerly: stacked invoice cards + reconciliation bar chart
-      ctx.fillStyle = surface;
-      ctx.strokeStyle = line(0.2);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-214, -158, 360, 224, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = cardBg;
-      ctx.strokeStyle = line(0.42);
-      ctx.beginPath();
-      ctx.roundRect(-146, -86, 360, 248, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      // Card lines
-      ctx.fillStyle = muted;
-      ctx.fillRect(-108, -42, 128, 10);
-      ctx.fillRect(-108, -18, 84, 8);
-
-      // Bar series
-      const series = [48, 86, 64, 116, 98, 140];
-      series.forEach((h, i) => {
-        ctx.fillStyle = i === 5 ? lime : line(0.72);
-        ctx.fillRect(-106 + i * 48, 124 - h, 28, h);
-      });
-      break;
-    }
-
-    case "05": {
-      // Fieldnote: mobile inspection checklist + photo evidence grid
-      ctx.fillStyle = panelBg;
-      ctx.strokeStyle = line(0.32);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(-156, -214, 312, 428, 32);
-      ctx.fill();
-      ctx.stroke();
-
-      // 2x2 photo tiles
-      const quads: [number, number][] = [
-        [-116, -152],
-        [8, -152],
-        [-116, -42],
-        [8, -42],
-      ];
-      quads.forEach(([qx, qy], i) => {
-        ctx.fillStyle = i === 3 ? surfaceHi : surface;
-        ctx.strokeStyle = i === 3 ? lime : line(0.18);
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(qx, qy, 108, 92, 10);
-        ctx.fill();
-        ctx.stroke();
-      });
-
-      // Checklist rows
-      [88, 128, 168].forEach((ry, i) => {
-        ctx.fillStyle = i === 0 ? lime : line(0.4);
-        ctx.beginPath();
-        ctx.arc(-98, ry, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = i === 0 ? ink : muted;
-        ctx.fillRect(-74, ry - 4, 178 - i * 24, 8);
-      });
-      break;
-    }
-
-    default: {
-      // 06 Forma Design System: atomic token matrix + component blocks
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) {
-          const x = -188 + c * 134;
-          const y = -188 + r * 134;
-          const isAccent = r === 0 && c === 2;
-          const isHero = r === 1 && c === 1;
-          ctx.fillStyle = isAccent ? lime : isHero ? surfaceHi : surface;
-          ctx.strokeStyle = line(0.22);
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(x, y, 108, 108, isHero ? 54 : 18);
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-      ctx.strokeStyle = line(0.18);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-216, -216, 432, 432);
-      break;
-    }
-  }
-
-  ctx.restore();
+  // Bottom-right year + arrow
+  ctx.fillStyle = "#B8CCD9";
+  ctx.textAlign = "right";
+  ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
 }
 
 function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
@@ -285,6 +101,10 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
 
   if (ctx) {
     // Dark obsidian cell (#050B11)
@@ -305,69 +125,41 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    // Centered 1:1 procedural architectural graphic
-    drawProjectGraphic(ctx, project);
+    // Immediate obsidian + blueprint chrome paint while cover image loads
+    drawCellChrome(ctx, size, project);
 
-    // Crisp hairline cell border
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.14)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(2, 2, size - 4, size - 4);
+    if (project.mockup.cover) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.fillStyle = "#050B11";
+        ctx.fillRect(0, 0, size, size);
 
-    // Corner micro-crosshairs
-    ctx.strokeStyle = "rgba(247, 250, 252, 0.28)";
-    ctx.lineWidth = 2;
-    const ch = 18;
-    [
-      [26, 26],
-      [size - 26, 26],
-      [26, size - 26],
-      [size - 26, size - 26],
-    ].forEach(([cx, cy]) => {
-      ctx.beginPath();
-      ctx.moveTo(cx - ch / 2, cy);
-      ctx.lineTo(cx + ch / 2, cy);
-      ctx.moveTo(cx, cy - ch / 2);
-      ctx.lineTo(cx, cy + ch / 2);
-      ctx.stroke();
-    });
+        // Cover-fit image across 1024x1024
+        const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
 
-    // Top-left category / role mono micro-tag
-    ctx.fillStyle = "#CBFF00";
-    ctx.beginPath();
-    ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
-    ctx.fill();
+        // Top/bottom gradient scrims so HUD chrome stays legible
+        const topScrim = ctx.createLinearGradient(0, 0, 0, 150);
+        topScrim.addColorStop(0, "rgba(5, 11, 17, 0.78)");
+        topScrim.addColorStop(1, "rgba(5, 11, 17, 0)");
+        ctx.fillStyle = topScrim;
+        ctx.fillRect(0, 0, size, 150);
 
-    ctx.fillStyle = "#B8CCD9";
-    ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      `${project.id}  /  ${project.category.toUpperCase()} · ${project.role.toUpperCase()}`,
-      72,
-      63
-    );
+        const bottomScrim = ctx.createLinearGradient(0, size - 150, 0, size);
+        bottomScrim.addColorStop(0, "rgba(5, 11, 17, 0)");
+        bottomScrim.addColorStop(1, "rgba(5, 11, 17, 0.82)");
+        ctx.fillStyle = bottomScrim;
+        ctx.fillRect(0, size - 150, size, 150);
 
-    // Top-right crisp project title
-    ctx.fillStyle = "#F7FAFC";
-    ctx.font = "700 26px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(project.title, size - 48, 63);
-
-    // Bottom-left stack tags
-    ctx.fillStyle = "#6E8CA0";
-    ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
-
-    // Bottom-right year + arrow
-    ctx.fillStyle = "#B8CCD9";
-    ctx.textAlign = "right";
-    ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
+        drawCellChrome(ctx, size, project);
+        texture.needsUpdate = true;
+      };
+      img.src = project.mockup.cover;
+    }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
   return texture;
 }
 
@@ -393,6 +185,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uHover;
   uniform float uFlash;
+  uniform float uFade;
   varying vec2 vUv;
 
   void main() {
@@ -409,6 +202,9 @@ const FRAGMENT_SHADER = /* glsl */ `
       + crtPhosphor * uFlash * 1.15
       + mix(ice, lime, 0.72) * border * 0.85;
 
+    // Dissolve seamlessly into dark obsidian footer (#061119) on contact exit
+    col = mix(col, vec3(0.0235, 0.0667, 0.0980), uFade);
+
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -421,16 +217,15 @@ interface GridTileSlot {
   crtDelay: number;
 }
 
-// Deterministic 4x3 (12 tiles): each of the 6 projects appears EXACTLY twice,
-// with zero horizontal or vertical adjacency (including wrap-around edges).
+// Deterministic 5x3 (15 tiles): center 6 hold all unique projects with zero wrap adjacency
 const SHUFFLED_INDICES = [
-  0, 3, 1, 4,
-  2, 5, 0, 3,
-  4, 1, 5, 2,
+  4, 0, 1, 2, 5,
+  2, 3, 4, 5, 0,
+  5, 1, 0, 3, 4,
 ];
 
-// Staggered organic center-out CRT power-on order across the 12 tiles
-const CRT_ORDER = [5, 6, 1, 10, 2, 9, 4, 7, 0, 11, 3, 8];
+// Staggered organic center-out CRT power-on order across the 15 tiles
+const CRT_ORDER = [7, 6, 8, 2, 12, 1, 3, 11, 13, 5, 9, 0, 4, 10, 14];
 const CRT_TILE_DUR = 0.36;
 
 const GRID_SLOTS: GridTileSlot[] = [];
@@ -443,7 +238,7 @@ for (let r = 0; r < ROWS; r++) {
       baseX: (c - (COLS - 1) / 2) * STEP,
       baseY: (r - (ROWS - 1) / 2) * STEP,
       projectIndex: SHUFFLED_INDICES[idx] % projects.length,
-      crtDelay: (orderPos / 11) * 0.62,
+      crtDelay: (orderPos / 14) * 0.62,
     });
   }
 }
@@ -468,7 +263,9 @@ export function ProjectStage3D() {
 
   const inWorkWindow =
     ui.activeRoute === "home" &&
-    ui.activeSection !== "contact" &&
+    (ui.activeSection === "work" ||
+      ui.activeSection === "about" ||
+      ui.activeSection === "contact") &&
     size.width >= 768;
 
   const isActive = inWorkWindow;
@@ -478,38 +275,6 @@ export function ProjectStage3D() {
   const blueprintTextures = useMemo(() => {
     if (typeof document === "undefined") return [];
     return projects.map((project) => createSquareCellTexture(project));
-  }, []);
-
-  const [coverTextures, setCoverTextures] = useState<(THREE.Texture | null)[]>(() =>
-    projects.map(() => null)
-  );
-
-  useEffect(() => {
-    let active = true;
-    const loader = new THREE.TextureLoader();
-    const loaded: THREE.Texture[] = [];
-
-    projects.forEach((project, idx) => {
-      if (!project.mockup.cover) return;
-      loader.load(project.mockup.cover, (tex) => {
-        if (!active) {
-          tex.dispose();
-          return;
-        }
-        tex.colorSpace = THREE.SRGBColorSpace;
-        loaded.push(tex);
-        setCoverTextures((prev) => {
-          const next = [...prev];
-          next[idx] = tex;
-          return next;
-        });
-      });
-    });
-
-    return () => {
-      active = false;
-      loaded.forEach((tex) => tex.dispose());
-    };
   }, []);
 
   const materials = useMemo(() => {
@@ -523,6 +288,7 @@ export function ProjectStage3D() {
           uScale: { value: new THREE.Vector2(0.04, 0.028) },
           uHover: { value: 0 },
           uFlash: { value: 0 },
+          uFade: { value: 0 },
         },
         transparent: false,
         depthWrite: true,
@@ -533,12 +299,9 @@ export function ProjectStage3D() {
   useEffect(() => {
     materials.forEach((mat, idx) => {
       const slot = GRID_SLOTS[idx];
-      mat.uniforms.uMap.value =
-        coverTextures[slot.projectIndex] ??
-        blueprintTextures[slot.projectIndex] ??
-        null;
+      mat.uniforms.uMap.value = blueprintTextures[slot.projectIndex] ?? null;
     });
-  }, [materials, blueprintTextures, coverTextures]);
+  }, [materials, blueprintTextures]);
 
   useEffect(() => {
     return () => {
@@ -573,7 +336,7 @@ export function ProjectStage3D() {
     const dom = gl.domElement;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (sceneMotion.workEnter < 0.72) return;
+      if (sceneMotion.workEnter < 0.72 || sceneMotion.contactEnter > 0.15) return;
       dragRef.current.active = true;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
@@ -618,9 +381,10 @@ export function ProjectStage3D() {
 
     const dt = Math.min(delta, 0.05);
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
+    const contactEnter = THREE.MathUtils.clamp(sceneMotion.contactEnter, 0, 1);
 
-    // Stage 3 (workEnter 0.68 -> 1.00): hidden until H finishes passing camera
-    if (!inWorkWindow || workEnter < 0.68) {
+    // Stage 3 (workEnter 0.68 -> 1.00): hidden until H finishes passing camera or footer covers fully
+    if (!inWorkWindow || workEnter < 0.68 || contactEnter >= 0.98) {
       stage.visible = false;
       if (hoveredSlotRef.current !== null) {
         hoveredSlotRef.current = null;
@@ -630,9 +394,26 @@ export function ProjectStage3D() {
       return;
     }
 
+    if (contactEnter > 0.15) {
+      dragRef.current.active = false;
+      if (hoveredSlotRef.current !== null) {
+        hoveredSlotRef.current = null;
+        document.body.style.cursor = "auto";
+        setSceneUIState({ hoveredProjectIndex: null });
+      }
+    }
+
     stage.visible = true;
-    stage.position.z = REST_Z;
-    stage.scale.setScalar(1);
+    const exitEase = contactEnter * contactEnter * (3 - 2 * contactEnter);
+    const targetY = exitEase * 2.9;
+    const targetZ = REST_Z - exitEase * 3.6;
+    const targetScale = 1 - exitEase * 0.16;
+    stage.position.y = THREE.MathUtils.damp(stage.position.y, targetY, 8.5, dt);
+    stage.position.z = THREE.MathUtils.damp(stage.position.z, targetZ, 8.5, dt);
+    const nextScale = THREE.MathUtils.damp(stage.scale.x, targetScale, 8.5, dt);
+    stage.scale.setScalar(nextScale);
+
+    const fade = THREE.MathUtils.smoothstep(contactEnter, 0.45, 0.96);
 
     const crtMaster = THREE.MathUtils.clamp((workEnter - 0.68) / 0.32, 0, 1);
 
@@ -694,8 +475,10 @@ export function ProjectStage3D() {
       mat.uniforms.uTilePos.value.set(wx, wy);
       mat.uniforms.uScale.value.set(sx, sy);
       mat.uniforms.uFlash.value = flash;
+      mat.uniforms.uFade.value = fade;
 
-      const isHovered = localOn >= 0.9 && hoveredSlotRef.current === i;
+      const isHovered =
+        localOn >= 0.9 && contactEnter <= 0.15 && hoveredSlotRef.current === i;
       mat.uniforms.uHover.value = THREE.MathUtils.damp(
         mat.uniforms.uHover.value,
         isHovered ? 1 : 0,
@@ -708,7 +491,7 @@ export function ProjectStage3D() {
   if (blueprintTextures.length === 0) return null;
 
   return (
-    <group ref={stageRef} visible={false}>
+    <group ref={stageRef} visible={false} position={[0, 0, REST_Z]}>
       {GRID_SLOTS.map((slot, idx) => {
         const project = projects[slot.projectIndex];
         return (
@@ -720,7 +503,7 @@ export function ProjectStage3D() {
             geometry={geometry}
             material={materials[idx]}
             onPointerOver={(e) => {
-              if (!isActive || sceneMotion.workEnter < 0.72) return;
+              if (!isActive || sceneMotion.workEnter < 0.72 || sceneMotion.contactEnter > 0.15) return;
               e.stopPropagation();
               hoveredSlotRef.current = idx;
               setSceneUIState({ hoveredProjectIndex: slot.projectIndex });
@@ -735,7 +518,13 @@ export function ProjectStage3D() {
               }
             }}
             onClick={(e) => {
-              if (!isActive || sceneMotion.workEnter < 0.72 || dragRef.current.distance >= 6) return;
+              if (
+                !isActive ||
+                sceneMotion.workEnter < 0.72 ||
+                sceneMotion.contactEnter > 0.15 ||
+                dragRef.current.distance >= 6
+              )
+                return;
               e.stopPropagation();
               document.body.style.cursor = "auto";
               router.push(`/work/${project.slug}`);

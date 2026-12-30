@@ -141,7 +141,8 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
           {/* Hero visual */}
           <ProceduralMockupCard
             project={project}
-            aspect="wide"
+            aspect="video"
+            fit="contain"
             label={`${project.category} · Overview`}
           />
 

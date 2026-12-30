@@ -1,16 +1,12 @@
 export type SectionId = "hero" | "about" | "work" | "contact";
-export type WorkViewMode = "3d" | "list";
 export type RouteKind = "home" | "project";
-export type ThemeMode = "dark" | "light";
 
 export interface SceneUIState {
   activeSection: SectionId;
-  workViewMode: WorkViewMode;
   hoveredProjectIndex: number | null;
   hoveredStackId: string | null;
   aboutVortexActive: boolean;
   activeRoute: RouteKind;
-  theme: ThemeMode;
   darkZone: boolean;
   reducedMotion: boolean;
   loadProgress: number;
@@ -28,6 +24,7 @@ export const sceneMotion = {
   aboutSpin: 0,      // 0..1 entry 360-deg spin + slight shrink
   aboutVortex: 0,    // 0..1 stack vortex emergence & spiral
   workEnter: 0,      // 0..1 continuous ABOUT -> WORK portal dive-through transition
+  contactEnter: 0,   // 0..1 progress as #contact enters viewport
   workProgress: 0,   // 0..1 selected work scroll progress
   pointerX: 0,       // -1..1 normalized cursor X
   pointerY: 0,       // -1..1 normalized cursor Y
@@ -35,12 +32,10 @@ export const sceneMotion = {
 
 let uiState: SceneUIState = {
   activeSection: "hero",
-  workViewMode: "3d",
   hoveredProjectIndex: null,
   hoveredStackId: null,
   aboutVortexActive: false,
   activeRoute: "home",
-  theme: "light",
   darkZone: false,
   reducedMotion: false,
   loadProgress: 0,

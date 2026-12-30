@@ -47,6 +47,21 @@ function updateScrollMetrics(route: RouteKind) {
     sceneMotion.workProgress = 0;
   }
 
+  if (route !== "home") {
+    sceneMotion.contactEnter = 0;
+  } else {
+    const contactEl = document.getElementById("contact");
+    if (contactEl) {
+      const contactRect = contactEl.getBoundingClientRect();
+      sceneMotion.contactEnter = clamp01(
+        (window.innerHeight - contactRect.top) /
+          Math.max(window.innerHeight, 1),
+      );
+    } else {
+      sceneMotion.contactEnter = 0;
+    }
+  }
+
   let current: SectionId = "hero";
   if (route === "home") {
     const midline = window.innerHeight * 0.45;

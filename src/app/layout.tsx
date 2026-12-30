@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Syne } from "next/font/google";
 import { ClientShell } from "@/components/ui/ClientShell";
+import { getSiteUrl } from "@/lib/siteUrl";
 import "./globals.css";
 
 const syne = Syne({
@@ -27,8 +28,10 @@ const jetBrainsMono = JetBrains_Mono({
 const siteTitle = "Hayican — Fullstack Web & Mobile · Frontend Specialist";
 const siteDescription =
   "Portfolio of Hayican, a software developer delivering fullstack web and mobile products with a frontend specialty. Selected work, capabilities, and contact.";
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: siteTitle,
     template: "%s · Hayican",
