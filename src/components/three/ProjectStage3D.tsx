@@ -14,16 +14,16 @@ import {
 
 const COLS = 3;
 const ROWS = 2;
-const TILE_SIZE = 1.62;
-const GAP = 0.12;
+const TILE_SIZE = 1.48;
+const GAP = 0.14;
 const STEP = TILE_SIZE + GAP;
-const REST_Z = 1.35;
-const PAN_MAX_X = 0.65;
-const PAN_MAX_Y = 0.35;
+const REST_Z = -0.35;
+const PAN_MAX_X = 0.55;
+const PAN_MAX_Y = 0.3;
 
 // Concave inward curvature: outer edges pull toward viewer (+Z)
-const CURVE_X = 0.095;
-const CURVE_Y = 0.055;
+const CURVE_X = 0.08;
+const CURVE_Y = 0.045;
 
 function curveZAt(x: number, y: number): number {
   return x * x * CURVE_X + y * y * CURVE_Y;
@@ -646,7 +646,7 @@ export function ProjectStage3D() {
 
     stage.visible = true;
     const exitEase = contactEnter * contactEnter * (3 - 2 * contactEnter);
-    const targetY = exitEase * 2.9;
+    const targetY = -0.08 + exitEase * 2.9;
     const targetZ = REST_Z - exitEase * 3.6;
     const targetScale = 1 - exitEase * 0.16;
     stage.position.y = THREE.MathUtils.damp(stage.position.y, targetY, 8.5, dt);
@@ -734,7 +734,7 @@ export function ProjectStage3D() {
   if (blueprintTextures.length === 0) return null;
 
   return (
-    <group ref={stageRef} visible={false} position={[0, 0, REST_Z]}>
+    <group ref={stageRef} visible={false} position={[0, -0.08, REST_Z]}>
       {GRID_SLOTS.map((slot, idx) => {
         const project = projects[slot.projectIndex];
         return (
