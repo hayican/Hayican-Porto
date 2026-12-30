@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { getSceneUIState, sceneMotion } from "@/lib/sceneState";
 
 const CANVAS_W = 2048;
-const CANVAS_H = 512;
+const CANVAS_H = 680;
 const WORDMARK_Z = -1.35;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -23,9 +23,9 @@ function drawWordmark(canvas: HTMLCanvasElement, fontFamily: string) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Start large and fit cleanly with crisp horizontal breathing margin
-  let fontSize = 310;
-  const maxWidth = CANVAS_W * 0.94;
+  // Taller monumental display scale spanning upper-center behind the 3D H
+  let fontSize = 420;
+  const maxWidth = CANVAS_W * 0.95;
   ctx.font = `800 ${fontSize}px ${fontFamily}`;
   const measured = ctx.measureText("HAYICAN").width;
   if (measured > maxWidth) {
@@ -33,7 +33,7 @@ function drawWordmark(canvas: HTMLCanvasElement, fontFamily: string) {
     ctx.font = `800 ${fontSize}px ${fontFamily}`;
   }
 
-  ctx.fillText("HAYICAN", CANVAS_W / 2, CANVAS_H / 2 + 8);
+  ctx.fillText("HAYICAN", CANVAS_W / 2, CANVAS_H / 2 + 12);
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -133,11 +133,11 @@ export function HeroWordmark3D() {
     };
   }, [material]);
 
-  // Fit dynamically to ~86% of desktop viewport width at z = -1.35
+  // Fit dynamically to ~92% width, upper-center (top to vertical midline) at z = -1.35
   const planeDims = useMemo(() => {
     const vp = viewport.getCurrentViewport(camera, [0, 0, WORDMARK_Z]);
-    const w = vp.width * 0.86;
-    return { w, h: w * (CANVAS_H / CANVAS_W) };
+    const w = vp.width * 0.92;
+    return { w, h: w * (CANVAS_H / CANVAS_W), restY: vp.height * 0.22 };
   }, [viewport, camera, size.width, size.height]);
 
   useFrame(() => {
@@ -152,7 +152,7 @@ export function HeroWordmark3D() {
     mesh.visible = show;
     if (!show) return;
 
-    mesh.position.y = heroP * 2.8;
+    mesh.position.y = planeDims.restY + heroP * 2.6;
     material.uniforms.uOpacity.value = 1 - smoothstep(0.35, 0.85, heroP);
   });
 
@@ -161,7 +161,7 @@ export function HeroWordmark3D() {
   return (
     <mesh
       ref={meshRef}
-      position={[0, 0, WORDMARK_Z]}
+      position={[0, planeDims.restY, WORDMARK_Z]}
       renderOrder={-2}
       material={material}
     >

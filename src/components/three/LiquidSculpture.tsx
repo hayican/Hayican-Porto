@@ -41,16 +41,16 @@ export function LiquidSculpture() {
 
   const material = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#102C40"),
-      metalness: 0.16,
-      roughness: 0.24,
-      ior: 1.45,
-      transmission: 0.84,
-      thickness: 1.6,
-      attenuationColor: new THREE.Color("#102C40"),
-      attenuationDistance: 2.4,
+      color: new THREE.Color("#DCEAF2"),
+      metalness: 0.0,
+      roughness: 0.28,
+      ior: 1.42,
+      transmission: 0.96,
+      thickness: 1.4,
+      attenuationColor: new THREE.Color("#7FAEC4"),
+      attenuationDistance: 4.5,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      clearcoatRoughness: 0.12,
       reflectivity: 0.95,
       envMapIntensity: 1.45,
     });
@@ -93,9 +93,9 @@ export function LiquidSculpture() {
           "#include <dithering_fragment>",
           `vec3 viewDirF = normalize(vViewPosition);
           vec3 normF = normalize(vNormal);
-          float fresnel = pow(1.0 - clamp(abs(dot(normF, viewDirF)), 0.0, 1.0), 3.4);
-          float causticPulse = 0.82 + 0.18 * sin(uTime * 1.1 * uMotion + normF.y * 4.0);
-          vec3 limeRim = vec3(0.796, 1.0, 0.0) * fresnel * 0.44 * causticPulse;
+          float fresnel = pow(1.0 - clamp(abs(dot(normF, viewDirF)), 0.0, 1.0), 2.8);
+          float causticPulse = 0.85 + 0.15 * sin(uTime * 1.1 * uMotion + normF.y * 4.0);
+          vec3 limeRim = vec3(0.796, 1.0, 0.0) * fresnel * 0.58 * causticPulse;
           vec3 iceGlint = vec3(0.969, 0.980, 0.988) * pow(fresnel, 2.2) * 0.16;
           gl_FragColor.rgb += limeRim + iceGlint;
           #include <dithering_fragment>`
