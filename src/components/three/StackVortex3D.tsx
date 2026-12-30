@@ -422,8 +422,8 @@ function createLogoTileTexture(id: string): THREE.CanvasTexture {
   return texture;
 }
 
-const MIN_RADIUS = 1.0;
-const MAX_RADIUS = 2.0;
+const MIN_RADIUS = 1.55;
+const MAX_RADIUS = 1.55;
 const MIN_Y = -1.15;
 const MAX_Y = 1.15;
 const GOLDEN_ANGLE = 2.39996323; // ~137.5 deg for zero clumping along funnel height
