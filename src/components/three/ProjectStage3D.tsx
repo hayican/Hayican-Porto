@@ -39,19 +39,19 @@ function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem)
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  const surface = "#D8E4EC";
-  const surfaceHi = "#C1D4E2";
-  const panelBg = "#FFFFFF";
-  const cardBg = "#F7FAFC";
-  const ink = "#102C40";
-  const muted = "rgba(16, 44, 64, 0.34)";
-  const line = (a: number) => `rgba(16, 44, 64, ${a})`;
-  const lime = "#88B000";
+  const surface = "#102C40";
+  const surfaceHi = "#163B54";
+  const panelBg = "#08141E";
+  const cardBg = "#0A1C29";
+  const ink = "#F7FAFC";
+  const muted = "rgba(184, 204, 217, 0.35)";
+  const line = (a: number) => `rgba(247, 250, 252, ${a})`;
+  const lime = "#CBFF00";
 
   // Subtle concentric halo backdrop
   const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 320);
-  glow.addColorStop(0, "rgba(16, 44, 64, 0.08)");
-  glow.addColorStop(1, "rgba(238, 244, 248, 0)");
+  glow.addColorStop(0, "rgba(16, 44, 64, 0.65)");
+  glow.addColorStop(1, "rgba(5, 11, 17, 0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(0, 0, 320, 0, Math.PI * 2);
@@ -287,12 +287,12 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    // Crisp light studio cell (#EEF4F8)
-    ctx.fillStyle = "#EEF4F8";
+    // Dark obsidian cell (#050B11)
+    ctx.fillStyle = "#050B11";
     ctx.fillRect(0, 0, size, size);
 
     // Subtle blueprint technical grid
-    ctx.strokeStyle = "rgba(16, 44, 64, 0.05)";
+    ctx.strokeStyle = "rgba(247, 250, 252, 0.035)";
     ctx.lineWidth = 1;
     for (let i = 128; i < size; i += 128) {
       ctx.beginPath();
@@ -309,12 +309,12 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
     drawProjectGraphic(ctx, project);
 
     // Crisp hairline cell border
-    ctx.strokeStyle = "rgba(16, 44, 64, 0.16)";
+    ctx.strokeStyle = "rgba(247, 250, 252, 0.14)";
     ctx.lineWidth = 3;
     ctx.strokeRect(2, 2, size - 4, size - 4);
 
     // Corner micro-crosshairs
-    ctx.strokeStyle = "rgba(16, 44, 64, 0.3)";
+    ctx.strokeStyle = "rgba(247, 250, 252, 0.28)";
     ctx.lineWidth = 2;
     const ch = 18;
     [
@@ -332,12 +332,12 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
     });
 
     // Top-left category / role mono micro-tag
-    ctx.fillStyle = "#88B000";
+    ctx.fillStyle = "#CBFF00";
     ctx.beginPath();
     ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "rgba(16, 44, 64, 0.72)";
+    ctx.fillStyle = "#B8CCD9";
     ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -348,19 +348,19 @@ function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
     );
 
     // Top-right crisp project title
-    ctx.fillStyle = "#102C40";
+    ctx.fillStyle = "#F7FAFC";
     ctx.font = "700 26px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "right";
     ctx.fillText(project.title, size - 48, 63);
 
     // Bottom-left stack tags
-    ctx.fillStyle = "rgba(16, 44, 64, 0.56)";
+    ctx.fillStyle = "#6E8CA0";
     ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
 
     // Bottom-right year + arrow
-    ctx.fillStyle = "rgba(16, 44, 64, 0.72)";
+    ctx.fillStyle = "#B8CCD9";
     ctx.textAlign = "right";
     ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
   }
@@ -404,11 +404,10 @@ const FRAGMENT_SHADER = /* glsl */ `
     float border = (1.0 - smoothstep(0.0, 0.012, edgeDist)) * uHover;
     vec3 lime = vec3(0.796, 1.0, 0.0);
     vec3 ice = vec3(0.969, 0.980, 0.988);
-    vec3 navy = vec3(0.063, 0.173, 0.251);
     vec3 crtPhosphor = mix(ice, vec3(0.88, 1.0, 0.58), 0.28);
-    vec3 col = tex.rgb * (1.0 - uHover * 0.03)
+    vec3 col = tex.rgb * (1.0 + uHover * 0.10)
       + crtPhosphor * uFlash * 1.15
-      + mix(navy, lime, 0.35) * border * 0.85;
+      + mix(ice, lime, 0.72) * border * 0.85;
 
     gl_FragColor = vec4(col, 1.0);
   }

@@ -4,15 +4,17 @@ import {
   Component,
   Suspense,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import {
   getSceneUIState,
+  sceneMotion,
   setSceneUIState,
   subscribeSceneUI,
 } from "@/lib/sceneState";
@@ -30,6 +32,35 @@ function isWebGLAvailable(): boolean {
   } catch {
     return false;
   }
+}
+
+const LIGHT_BG = new THREE.Color("#F7FAFC");
+const DARK_BG = new THREE.Color("#061119");
+
+function DynamicBackground() {
+  const { scene } = useThree();
+  const bgColRef = useRef(LIGHT_BG.clone());
+  const darkFactorRef = useRef(0);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const ui = getSceneUIState();
+    const targetDark =
+      ui.activeRoute === "project" || ui.activeSection === "contact"
+        ? 1
+        : THREE.MathUtils.clamp((sceneMotion.workEnter - 0.3) / 0.38, 0, 1);
+
+    darkFactorRef.current = THREE.MathUtils.damp(
+      darkFactorRef.current,
+      targetDark,
+      7.5,
+      dt
+    );
+    bgColRef.current.copy(LIGHT_BG).lerp(DARK_BG, darkFactorRef.current);
+    scene.background = bgColRef.current;
+  });
+
+  return null;
 }
 
 function LoadProgressTracker() {
@@ -140,7 +171,7 @@ export function SceneCanvas() {
               toneMappingExposure: 1.05,
             }}
           >
-            <color attach="background" args={["#F7FAFC"]} />
+            <DynamicBackground />
             <StudioEnvironment />
             <LoadProgressTracker />
             <Suspense fallback={null}>
