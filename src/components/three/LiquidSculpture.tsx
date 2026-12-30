@@ -180,11 +180,16 @@ export function LiquidSculpture() {
     const idleSpin = isReduced ? 0 : Math.sin(state.clock.elapsedTime * 0.35) * 0.14 * (1 - diveEased);
     const introRotY = THREE.MathUtils.lerp(0.55, 0, intro) * (1 - diveEased);
 
-    // One full 360-degree spin on entering /02 Capabilities + align straight front-on for dive
-    const spinRadians = aboutSpin * Math.PI * 2 + sceneMotion.aboutVortex * 0.65;
+    // Full 360-deg spin on Capabilities entry + full 360-deg spin on Stack vortex entry
+    const aboutVortex = THREE.MathUtils.clamp(sceneMotion.aboutVortex, 0, 1);
+    const vortexEased = aboutVortex * aboutVortex * (3 - 2 * aboutVortex);
+    const spinRadians = aboutSpin * Math.PI * 2 + vortexEased * Math.PI * 2;
     const frontAligned = Math.round(spinRadians / (Math.PI * 2)) * Math.PI * 2;
     const targetRotY = introRotY + idleSpin + pointerTiltY + THREE.MathUtils.lerp(spinRadians, frontAligned, diveEased);
-    const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
+    const targetRotX =
+      pointerTiltX +
+      (Math.sin(aboutSpin * Math.PI) * 0.14 + Math.sin(aboutVortex * Math.PI) * 0.1) *
+        (1 - diveEased);
 
     const speed = isReduced ? 14 : dive > 0 ? 10 : 4.2;
     group.visible = true;
