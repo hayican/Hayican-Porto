@@ -12,21 +12,25 @@ import {
   subscribeSceneUI,
 } from "@/lib/sceneState";
 
-const COLS = 3;
-const ROWS = 2;
+const COLS = 5;
+const ROWS = 3;
 const TILE_SIZE = 1.48;
 const GAP = 0.14;
 const STEP = TILE_SIZE + GAP;
+const SPAN_X = COLS * STEP;
+const SPAN_Y = ROWS * STEP;
 const REST_Z = -0.35;
-const PAN_MAX_X = 0.55;
-const PAN_MAX_Y = 0.3;
 
 // Concave inward curvature: outer edges pull toward viewer (+Z)
-const CURVE_X = 0.08;
-const CURVE_Y = 0.045;
+const CURVE_X = 0.065;
+const CURVE_Y = 0.04;
 
 function curveZAt(x: number, y: number): number {
   return x * x * CURVE_X + y * y * CURVE_Y;
+}
+
+function wrap(value: number, span: number): number {
+  return ((((value + span * 0.5) % span) + span) % span) - span * 0.5;
 }
 
 function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem) {
@@ -460,11 +464,15 @@ interface GridTileSlot {
   crtDelay: number;
 }
 
-// Deterministic 3x2 (6 unique tiles, zero duplicates)
-const SHUFFLED_INDICES = [0, 1, 2, 3, 4, 5];
+// Deterministic 5x3 (15 tiles): center 6 hold all unique projects with zero wrap adjacency
+const SHUFFLED_INDICES = [
+  4, 0, 1, 2, 5,
+  2, 3, 4, 5, 0,
+  5, 1, 0, 3, 4,
+];
 
-// Staggered organic center-out CRT power-on order across the 6 tiles
-const CRT_ORDER = [1, 4, 0, 5, 2, 3];
+// Staggered organic center-out CRT power-on order across the 15 tiles
+const CRT_ORDER = [7, 6, 8, 2, 12, 1, 3, 11, 13, 5, 9, 0, 4, 10, 14];
 const CRT_TILE_DUR = 0.36;
 
 const GRID_SLOTS: GridTileSlot[] = [];
@@ -477,7 +485,7 @@ for (let r = 0; r < ROWS; r++) {
       baseX: (c - (COLS - 1) / 2) * STEP,
       baseY: (r - (ROWS - 1) / 2) * STEP,
       projectIndex: SHUFFLED_INDICES[idx] % projects.length,
-      crtDelay: (orderPos / 5) * 0.62,
+      crtDelay: (orderPos / 14) * 0.62,
     });
   }
 }
@@ -591,12 +599,10 @@ export function ProjectStage3D() {
       dragRef.current.distance += Math.hypot(dx, dy);
 
       const scale = 0.0068;
-      const nx = panRef.current.x + dx * scale;
-      const ny = panRef.current.y - dy * scale;
-      panRef.current.x = THREE.MathUtils.clamp(nx, -PAN_MAX_X, PAN_MAX_X);
-      panRef.current.y = THREE.MathUtils.clamp(ny, -PAN_MAX_Y, PAN_MAX_Y);
-      panRef.current.vx = nx === panRef.current.x ? dx * scale : 0;
-      panRef.current.vy = ny === panRef.current.y ? -dy * scale : 0;
+      panRef.current.x += dx * scale;
+      panRef.current.y -= dy * scale;
+      panRef.current.vx = dx * scale;
+      panRef.current.vy = -dy * scale;
     };
 
     const onPointerUp = () => {
@@ -646,7 +652,7 @@ export function ProjectStage3D() {
 
     stage.visible = true;
     const exitEase = contactEnter * contactEnter * (3 - 2 * contactEnter);
-    const targetY = -0.08 + exitEase * 2.9;
+    const targetY = exitEase * 2.9;
     const targetZ = REST_Z - exitEase * 3.6;
     const targetScale = 1 - exitEase * 0.16;
     stage.position.y = THREE.MathUtils.damp(stage.position.y, targetY, 8.5, dt);
@@ -658,15 +664,13 @@ export function ProjectStage3D() {
 
     const crtMaster = THREE.MathUtils.clamp((workEnter - 0.68) / 0.32, 0, 1);
 
-    // Bounded inertia decay when released (elastic clamp to PAN_MAX_X / PAN_MAX_Y)
+    // Inertia decay when released
     if (!dragRef.current.active) {
-      const nx = panRef.current.x + panRef.current.vx;
-      const ny = panRef.current.y + panRef.current.vy;
-      panRef.current.x = THREE.MathUtils.clamp(nx, -PAN_MAX_X, PAN_MAX_X);
-      panRef.current.y = THREE.MathUtils.clamp(ny, -PAN_MAX_Y, PAN_MAX_Y);
+      panRef.current.x += panRef.current.vx;
+      panRef.current.y += panRef.current.vy;
       const friction = Math.pow(0.08, dt);
-      panRef.current.vx = nx === panRef.current.x ? panRef.current.vx * friction : 0;
-      panRef.current.vy = ny === panRef.current.y ? panRef.current.vy * friction : 0;
+      panRef.current.vx *= friction;
+      panRef.current.vy *= friction;
     }
 
     // Static on scroll: moves only via drag inertia + subtle pointer parallax
@@ -710,8 +714,8 @@ export function ProjectStage3D() {
         flash = THREE.MathUtils.lerp(0.35, 0.0, p) + (p > 0.72 && p < 0.78 ? 0.07 : 0);
       }
 
-      const wx = slot.baseX + offsetX;
-      const wy = slot.baseY + offsetY;
+      const wx = wrap(slot.baseX + offsetX, SPAN_X);
+      const wy = wrap(slot.baseY + offsetY, SPAN_Y);
       const wz = curveZAt(wx, wy);
 
       mesh.position.set(wx, wy, wz);
@@ -734,7 +738,7 @@ export function ProjectStage3D() {
   if (blueprintTextures.length === 0) return null;
 
   return (
-    <group ref={stageRef} visible={false} position={[0, -0.08, REST_Z]}>
+    <group ref={stageRef} visible={false} position={[0, 0, REST_Z]}>
       {GRID_SLOTS.map((slot, idx) => {
         const project = projects[slot.projectIndex];
         return (
