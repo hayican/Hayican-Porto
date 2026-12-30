@@ -65,17 +65,28 @@ function applySphericalBeat(
     }
 
     const clampedNy = clamp(ny, -NY_LIMIT, NY_LIMIT);
+    const env = Math.exp(-clampedNy * clampedNy * 2.2);
+    const hContourVw =
+      sideSign === 1
+        ? env *
+          (Math.sin(clampedNy * 3.5 + 0.35) * 2.15 +
+            Math.cos(clampedNy * 2.1) * 0.45)
+        : env *
+          (Math.sin(clampedNy * 3.5 + 0.45) * 2.15 -
+            Math.cos(clampedNy * 2.1) * 0.35);
     const yVh = -Math.sin(clampedNy * 1.05) * 44;
-    const xVw = sideSign * (1 - Math.cos(clampedNy * 1.1)) * 7;
+    const xVw = sideSign * (1 - Math.cos(clampedNy * 1.1)) * 6.2 + hContourVw;
     const rotateX = -clampedNy * 36;
     const rotateY = sideSign * 14;
+    const rotateZ =
+      env * Math.cos(clampedNy * 3.5 + 0.35) * (sideSign === 1 ? -1.4 : 1.4);
     const zPx = -(clampedNy * clampedNy) * 140;
     const scale = 1 - Math.min(clampedNy * clampedNy, 1.4) * 0.18;
     const opacity =
       absNy <= 0.95 ? 1 : Math.max(0, 1 - (absNy - 0.95) / (NY_LIMIT - 0.95));
 
     el.style.opacity = opacity.toFixed(3);
-    el.style.transform = `translate3d(${xVw.toFixed(3)}vw, ${yVh.toFixed(3)}vh, ${zPx.toFixed(1)}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY}deg) scale(${scale.toFixed(3)})`;
+    el.style.transform = `translate3d(${xVw.toFixed(3)}vw, ${yVh.toFixed(3)}vh, ${zPx.toFixed(1)}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
   }
 }
 
