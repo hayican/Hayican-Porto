@@ -176,12 +176,11 @@ export const profile: ProfileConfig = {
   ],
   stack: groupedStack,
   stackItems,
-  // Placeholder contact details — replace with real handles before launch.
   email: "awasadafatih8@gmail.com",
   socials: [
     { label: "GitHub", href: "https://github.com/hayican" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/in/hayican" },
-    { label: "X", href: "https://x.com/hayican" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/fatihabrisam/" },
+    { label: "Instagram", href: "https://www.instagram.com/fatihabrisamm/" },
   ],
   resumeUrl: "",
 };
