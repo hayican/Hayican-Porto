@@ -33,30 +33,25 @@ function wrap(value: number, span: number): number {
   return ((((value + span * 0.5) % span) + span) % span) - span * 0.5;
 }
 
-function drawProjectGraphic(
-  ctx: CanvasRenderingContext2D,
-  project: ProjectItem,
-  isLight: boolean
-) {
+function drawProjectGraphic(ctx: CanvasRenderingContext2D, project: ProjectItem) {
   ctx.save();
   ctx.translate(512, 512);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  const surface = isLight ? "#D8E4EC" : "#102C40";
-  const surfaceHi = isLight ? "#C1D4E2" : "#184260";
-  const panelBg = isLight ? "#FFFFFF" : "#08141E";
-  const cardBg = isLight ? "#F7FAFC" : "#0A1C29";
-  const ink = isLight ? "#102C40" : "#F7FAFC";
-  const muted = isLight ? "rgba(16, 44, 64, 0.34)" : "rgba(184, 204, 217, 0.35)";
-  const line = (a: number) =>
-    isLight ? `rgba(16, 44, 64, ${a})` : `rgba(247, 250, 252, ${a})`;
-  const lime = isLight ? "#88B000" : "#CBFF00";
+  const surface = "#D8E4EC";
+  const surfaceHi = "#C1D4E2";
+  const panelBg = "#FFFFFF";
+  const cardBg = "#F7FAFC";
+  const ink = "#102C40";
+  const muted = "rgba(16, 44, 64, 0.34)";
+  const line = (a: number) => `rgba(16, 44, 64, ${a})`;
+  const lime = "#88B000";
 
   // Subtle concentric halo backdrop
   const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 320);
-  glow.addColorStop(0, isLight ? "rgba(16, 44, 64, 0.08)" : "rgba(16, 44, 64, 0.65)");
-  glow.addColorStop(1, isLight ? "rgba(238, 244, 248, 0)" : "rgba(5, 11, 17, 0)");
+  glow.addColorStop(0, "rgba(16, 44, 64, 0.08)");
+  glow.addColorStop(1, "rgba(238, 244, 248, 0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(0, 0, 320, 0, Math.PI * 2);
@@ -284,10 +279,7 @@ function drawProjectGraphic(
   ctx.restore();
 }
 
-function createSquareCellTexture(
-  project: ProjectItem,
-  isLight: boolean
-): THREE.CanvasTexture {
+function createSquareCellTexture(project: ProjectItem): THREE.CanvasTexture {
   const size = 1024;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -295,12 +287,12 @@ function createSquareCellTexture(
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    // Obsidian dark cell (#050B11) vs crisp light studio cell (#EEF4F8)
-    ctx.fillStyle = isLight ? "#EEF4F8" : "#050B11";
+    // Crisp light studio cell (#EEF4F8)
+    ctx.fillStyle = "#EEF4F8";
     ctx.fillRect(0, 0, size, size);
 
     // Subtle blueprint technical grid
-    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.05)" : "rgba(247, 250, 252, 0.035)";
+    ctx.strokeStyle = "rgba(16, 44, 64, 0.05)";
     ctx.lineWidth = 1;
     for (let i = 128; i < size; i += 128) {
       ctx.beginPath();
@@ -314,15 +306,15 @@ function createSquareCellTexture(
     }
 
     // Centered 1:1 procedural architectural graphic
-    drawProjectGraphic(ctx, project, isLight);
+    drawProjectGraphic(ctx, project);
 
     // Crisp hairline cell border
-    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.16)" : "rgba(247, 250, 252, 0.14)";
+    ctx.strokeStyle = "rgba(16, 44, 64, 0.16)";
     ctx.lineWidth = 3;
     ctx.strokeRect(2, 2, size - 4, size - 4);
 
     // Corner micro-crosshairs
-    ctx.strokeStyle = isLight ? "rgba(16, 44, 64, 0.3)" : "rgba(247, 250, 252, 0.28)";
+    ctx.strokeStyle = "rgba(16, 44, 64, 0.3)";
     ctx.lineWidth = 2;
     const ch = 18;
     [
@@ -340,12 +332,12 @@ function createSquareCellTexture(
     });
 
     // Top-left category / role mono micro-tag
-    ctx.fillStyle = isLight ? "#88B000" : "#CBFF00";
+    ctx.fillStyle = "#88B000";
     ctx.beginPath();
     ctx.arc(54, 62, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = isLight ? "rgba(16, 44, 64, 0.72)" : "#B8CCD9";
+    ctx.fillStyle = "rgba(16, 44, 64, 0.72)";
     ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -356,19 +348,19 @@ function createSquareCellTexture(
     );
 
     // Top-right crisp project title
-    ctx.fillStyle = isLight ? "#102C40" : "#F7FAFC";
+    ctx.fillStyle = "#102C40";
     ctx.font = "700 26px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "right";
     ctx.fillText(project.title, size - 48, 63);
 
     // Bottom-left stack tags
-    ctx.fillStyle = isLight ? "rgba(16, 44, 64, 0.56)" : "#6E8CA0";
+    ctx.fillStyle = "rgba(16, 44, 64, 0.56)";
     ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.fillText(project.stack.slice(0, 3).join("  ·  ").toUpperCase(), 48, size - 54);
 
     // Bottom-right year + arrow
-    ctx.fillStyle = isLight ? "rgba(16, 44, 64, 0.72)" : "#B8CCD9";
+    ctx.fillStyle = "rgba(16, 44, 64, 0.72)";
     ctx.textAlign = "right";
     ctx.fillText(`${project.year}  ↗`, size - 48, size - 54);
   }
@@ -401,7 +393,6 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uHover;
   uniform float uFlash;
-  uniform float uIsLight;
   varying vec2 vUv;
 
   void main() {
@@ -415,11 +406,9 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 ice = vec3(0.969, 0.980, 0.988);
     vec3 navy = vec3(0.063, 0.173, 0.251);
     vec3 crtPhosphor = mix(ice, vec3(0.88, 1.0, 0.58), 0.28);
-    vec3 hoverBase = mix(tex.rgb * (1.0 + uHover * 0.10), tex.rgb * (1.0 - uHover * 0.03), uIsLight);
-    vec3 edgeColor = mix(mix(ice, lime, 0.72), mix(navy, lime, 0.35), uIsLight);
-    vec3 col = hoverBase
+    vec3 col = tex.rgb * (1.0 - uHover * 0.03)
       + crtPhosphor * uFlash * 1.15
-      + edgeColor * border * 0.85;
+      + mix(navy, lime, 0.35) * border * 0.85;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -464,7 +453,6 @@ export function ProjectStage3D() {
   const router = useRouter();
   const { size, gl } = useThree();
   const ui = useSyncExternalStore(subscribeSceneUI, getSceneUIState, getSceneUIState);
-  const isLight = ui.theme === "light";
 
   const stageRef = useRef<THREE.Group>(null);
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -490,8 +478,8 @@ export function ProjectStage3D() {
 
   const blueprintTextures = useMemo(() => {
     if (typeof document === "undefined") return [];
-    return projects.map((project) => createSquareCellTexture(project, isLight));
-  }, [isLight]);
+    return projects.map((project) => createSquareCellTexture(project));
+  }, []);
 
   const [coverTextures, setCoverTextures] = useState<(THREE.Texture | null)[]>(() =>
     projects.map(() => null)
@@ -536,7 +524,6 @@ export function ProjectStage3D() {
           uScale: { value: new THREE.Vector2(0.04, 0.028) },
           uHover: { value: 0 },
           uFlash: { value: 0 },
-          uIsLight: { value: 0 },
         },
         transparent: false,
         depthWrite: true,
@@ -547,14 +534,12 @@ export function ProjectStage3D() {
   useEffect(() => {
     materials.forEach((mat, idx) => {
       const slot = GRID_SLOTS[idx];
-      const tex =
+      mat.uniforms.uMap.value =
         coverTextures[slot.projectIndex] ??
         blueprintTextures[slot.projectIndex] ??
         null;
-      mat.uniforms.uMap.value = tex;
-      mat.uniforms.uIsLight.value = isLight ? 1 : 0;
     });
-  }, [materials, blueprintTextures, coverTextures, isLight]);
+  }, [materials, blueprintTextures, coverTextures]);
 
   useEffect(() => {
     return () => {
