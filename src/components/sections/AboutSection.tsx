@@ -28,48 +28,55 @@ const RIGHT_LINES = [
   "BUILT TO HOLD UP IN PRODUCTION.",
 ];
 
-const LEFT_RIBBON_1 =
-  "I'M HAYICAN — A SOFTWARE DEVELOPER BUILDING FULLSTACK WEB & MOBILE";
-const LEFT_RIBBON_2 =
-  "PRODUCTS FROM SCRATCH, TURNING COMPLEX IDEAS INTO SHARP INTERFACES.";
-const RIGHT_RIBBON_1 =
-  "I FOCUS ON INTERACTIVE UI, SMOOTH MOTION, AND CLEAN ARCHITECTURE";
-const RIGHT_RIBBON_2 =
-  "THAT STAYS FAST UNDER REAL TRAFFIC — FROM DESIGN TO PRODUCTION.";
-
 const STATEMENT_LEFT = LEFT_LINES.join(" ");
 const STATEMENT_RIGHT = RIGHT_LINES.join(" ");
 
 const DESKTOP_BREAKPOINT = 1024;
+// ~35px center-to-center at 900px viewport height around ny = 0
+const LINE_NY_STEP = 0.084;
+const NY_LIMIT = 1.35;
 
 // Vertical meridians bowing outward from center (viewBox 1440x900)
 const MERIDIAN_X = [120, 270, 420, 570, 720, 870, 1020, 1170, 1320];
 // Horizontal parallels bowing toward top/bottom poles
 const PARALLEL_Y = [90, 210, 330, 450, 570, 690, 810];
 
-function applyRibbonBeat(
-  groupEl: SVGGElement,
-  primaryPathEl: SVGTextPathElement,
-  secondaryPathEl: SVGTextPathElement,
-  rawProgress: number
-) {
-  const p = rawProgress < 0 ? 0 : rawProgress > 1 ? 1 : rawProgress;
-  let opacity = 1;
-  if (p <= 0.001 || p >= 0.999) {
-    opacity = 0;
-  } else if (p < 0.14) {
-    opacity = p / 0.14;
-  } else if (p > 0.86) {
-    opacity = (1 - p) / 0.14;
-  }
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
 
-  const primaryOffset = 84 - p * 68;
-  groupEl.style.opacity = opacity.toFixed(3);
-  primaryPathEl.setAttribute("startOffset", `${primaryOffset.toFixed(2)}%`);
-  secondaryPathEl.setAttribute(
-    "startOffset",
-    `${(primaryOffset - 3).toFixed(2)}%`
-  );
+function applySphericalBeat(
+  elements: NodeListOf<HTMLElement>,
+  beatProgress: number,
+  sideSign: 1 | -1
+) {
+  const count = elements.length;
+  const halfSpan = ((count - 1) / 2) * LINE_NY_STEP;
+  const groupNy = -1.6 + clamp(beatProgress, 0, 1) * 3.2;
+
+  for (let i = 0; i < count; i++) {
+    const el = elements[i];
+    const ny = groupNy + (halfSpan - i * LINE_NY_STEP);
+    const absNy = Math.abs(ny);
+
+    if (absNy >= NY_LIMIT) {
+      el.style.opacity = "0";
+      continue;
+    }
+
+    const clampedNy = clamp(ny, -NY_LIMIT, NY_LIMIT);
+    const yVh = -Math.sin(clampedNy * 1.05) * 44;
+    const xVw = sideSign * (1 - Math.cos(clampedNy * 1.1)) * 7;
+    const rotateX = -clampedNy * 36;
+    const rotateY = sideSign * 14;
+    const zPx = -(clampedNy * clampedNy) * 140;
+    const scale = 1 - Math.min(clampedNy * clampedNy, 1.4) * 0.18;
+    const opacity =
+      absNy <= 0.95 ? 1 : Math.max(0, 1 - (absNy - 0.95) / (NY_LIMIT - 0.95));
+
+    el.style.opacity = opacity.toFixed(3);
+    el.style.transform = `translate3d(${xVw.toFixed(3)}vw, ${yVh.toFixed(3)}vh, ${zPx.toFixed(1)}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY}deg) scale(${scale.toFixed(3)})`;
+  }
 }
 
 export function AboutSection() {
@@ -78,12 +85,8 @@ export function AboutSection() {
 
   const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
-  const leftGroupRef = useRef<SVGGElement>(null);
-  const leftPath1Ref = useRef<SVGTextPathElement>(null);
-  const leftPath2Ref = useRef<SVGTextPathElement>(null);
-  const rightGroupRef = useRef<SVGGElement>(null);
-  const rightPath1Ref = useRef<SVGTextPathElement>(null);
-  const rightPath2Ref = useRef<SVGTextPathElement>(null);
+  const leftStatementRef = useRef<HTMLDivElement>(null);
+  const rightStatementRef = useRef<HTMLDivElement>(null);
   const resumeCtaRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef({ x: -9999, y: -9999 });
@@ -113,29 +116,21 @@ export function AboutSection() {
 
     const sectionEl = sectionRef.current;
     const titleEl = titleRef.current;
-    const leftGroupEl = leftGroupRef.current;
-    const leftPath1El = leftPath1Ref.current;
-    const leftPath2El = leftPath2Ref.current;
-    const rightGroupEl = rightGroupRef.current;
-    const rightPath1El = rightPath1Ref.current;
-    const rightPath2El = rightPath2Ref.current;
-    if (
-      !sectionEl ||
-      !titleEl ||
-      !leftGroupEl ||
-      !leftPath1El ||
-      !leftPath2El ||
-      !rightGroupEl ||
-      !rightPath1El ||
-      !rightPath2El
-    ) {
-      return;
-    }
+    const leftEl = leftStatementRef.current;
+    const rightEl = rightStatementRef.current;
+    if (!sectionEl || !titleEl || !leftEl || !rightEl) return;
 
     const ctx = gsap.context(() => {
+      const leftLines = leftEl.querySelectorAll<HTMLElement>(
+        ".about-line-left"
+      );
+      const rightLines = rightEl.querySelectorAll<HTMLElement>(
+        ".about-line-right"
+      );
+
       gsap.set(titleEl, { opacity: 0, y: 28 });
-      applyRibbonBeat(leftGroupEl, leftPath1El, leftPath2El, 0);
-      applyRibbonBeat(rightGroupEl, rightPath1El, rightPath2El, 0);
+      applySphericalBeat(leftLines, 0, 1);
+      applySphericalBeat(rightLines, 0, -1);
       if (resumeCtaRef.current) {
         gsap.set(resumeCtaRef.current, { opacity: 0, y: 18 });
       }
@@ -150,25 +145,11 @@ export function AboutSection() {
           scrub: 0.65,
           onUpdate: (self) => {
             sceneMotion.aboutProgress = self.progress;
-            applyRibbonBeat(
-              leftGroupEl,
-              leftPath1El,
-              leftPath2El,
-              proxy.leftBeat
-            );
-            applyRibbonBeat(
-              rightGroupEl,
-              rightPath1El,
-              rightPath2El,
-              proxy.rightBeat
-            );
             setSceneUIState({ aboutVortexActive: proxy.vortex > 0.15 });
           },
           onLeave: () => {
             sceneMotion.aboutProgress = 0;
             sceneMotion.aboutVortex = 0;
-            applyRibbonBeat(leftGroupEl, leftPath1El, leftPath2El, 1);
-            applyRibbonBeat(rightGroupEl, rightPath1El, rightPath2El, 1);
             setSceneUIState({
               aboutVortexActive: false,
               hoveredStackId: null,
@@ -178,8 +159,6 @@ export function AboutSection() {
             sceneMotion.aboutProgress = 0;
             sceneMotion.aboutSpin = 0;
             sceneMotion.aboutVortex = 0;
-            applyRibbonBeat(leftGroupEl, leftPath1El, leftPath2El, 0);
-            applyRibbonBeat(rightGroupEl, rightPath1El, rightPath2El, 0);
             setSceneUIState({
               aboutVortexActive: false,
               hoveredStackId: null,
@@ -222,24 +201,26 @@ export function AboutSection() {
         0.2
       );
 
-      // Beat 2 (0.16 -> 0.56): Left curved SVG textPath ribbons hugging left contour of 3D H
+      // Beat 2 (0.16 -> 0.56): Left statement spherical barrel-warp scroll hugging left contour of 3D H
       tl.to(
         proxy,
         {
           leftBeat: 1,
           duration: 0.4,
           ease: "none",
+          onUpdate: () => applySphericalBeat(leftLines, proxy.leftBeat, 1),
         },
         0.16
       );
 
-      // Beat 3 (0.44 -> 0.82): Right curved SVG textPath ribbons hugging right contour of 3D H
+      // Beat 3 (0.44 -> 0.82): Right statement spherical barrel-warp scroll hugging right contour of 3D H
       tl.to(
         proxy,
         {
           rightBeat: 1,
           duration: 0.38,
           ease: "none",
+          onUpdate: () => applySphericalBeat(rightLines, proxy.rightBeat, -1),
         },
         0.44
       );
@@ -409,137 +390,39 @@ export function AboutSection() {
             </h2>
           </div>
 
-          {/* Beats 2 & 3: Contour-hugging curved SVG textPath ribbons around 3D H */}
-          <svg
-            viewBox="0 0 1440 900"
-            preserveAspectRatio="xMidYMid meet"
-            className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+          {/* Beat 2: Left editorial statement, spherical barrel-warp lines */}
+          <div
+            ref={leftStatementRef}
+            aria-label={STATEMENT_LEFT}
+            className="pointer-events-none absolute top-1/2 left-[clamp(1.25rem,3vw,3.25rem)] z-20 w-[35vw]"
+            style={{ transformStyle: "preserve-3d" }}
           >
-            <defs>
-              <linearGradient
-                id="about-ribbon-fade"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
+            {LEFT_LINES.map((line) => (
+              <span
+                key={line}
+                className="about-line-left absolute top-0 right-0 -translate-y-1/2 whitespace-nowrap text-right font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform"
               >
-                <stop offset="0%" stopColor="black" />
-                <stop offset="16%" stopColor="white" />
-                <stop offset="84%" stopColor="white" />
-                <stop offset="100%" stopColor="black" />
-              </linearGradient>
-              <mask
-                id="about-ribbon-mask"
-                maskUnits="userSpaceOnUse"
-                x="0"
-                y="0"
-                width="1440"
-                height="900"
-              >
-                <rect
-                  width="1440"
-                  height="900"
-                  fill="url(#about-ribbon-fade)"
-                />
-              </mask>
-              <path
-                id="about-left-path-1"
-                d="M 588 830 C 534 700, 536 560, 550 450 C 564 340, 560 230, 594 70"
-              />
-              <path
-                id="about-left-path-2"
-                d="M 556 836 C 502 702, 504 560, 518 450 C 532 340, 528 228, 562 64"
-              />
-              <path
-                id="about-right-path-1"
-                d="M 822 70 C 858 220, 888 355, 886 448 C 884 545, 862 675, 824 830"
-              />
-              <path
-                id="about-right-path-2"
-                d="M 854 64 C 890 218, 920 355, 918 448 C 916 545, 894 677, 856 836"
-              />
-            </defs>
+                {line}
+              </span>
+            ))}
+          </div>
 
-            <g mask="url(#about-ribbon-mask)">
-              <g
-                ref={leftGroupRef}
-                aria-label={STATEMENT_LEFT}
-                style={{ opacity: 0 }}
+          {/* Beat 3: Right editorial statement, spherical barrel-warp lines */}
+          <div
+            ref={rightStatementRef}
+            aria-label={STATEMENT_RIGHT}
+            className="pointer-events-none absolute top-1/2 right-[clamp(1.25rem,3vw,3.25rem)] z-20 w-[35vw]"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            {RIGHT_LINES.map((line) => (
+              <span
+                key={line}
+                className="about-line-right absolute top-0 left-0 -translate-y-1/2 whitespace-nowrap text-left font-sans text-[clamp(0.8rem,1.22vw,1.45rem)] font-semibold leading-none tracking-[-0.015em] uppercase text-[var(--text-primary)] will-change-transform"
               >
-                <text
-                  fill="var(--text-primary)"
-                  fontSize={16.5}
-                  fontWeight={600}
-                  letterSpacing="0.06em"
-                  className="font-sans uppercase"
-                >
-                  <textPath
-                    ref={leftPath1Ref}
-                    href="#about-left-path-1"
-                    textAnchor="middle"
-                    startOffset="50%"
-                  >
-                    {LEFT_RIBBON_1}
-                  </textPath>
-                </text>
-                <text
-                  fill="var(--text-primary)"
-                  fontSize={16.5}
-                  fontWeight={600}
-                  letterSpacing="0.06em"
-                  className="font-sans uppercase"
-                >
-                  <textPath
-                    ref={leftPath2Ref}
-                    href="#about-left-path-2"
-                    textAnchor="middle"
-                    startOffset="50%"
-                  >
-                    {LEFT_RIBBON_2}
-                  </textPath>
-                </text>
-              </g>
-
-              <g
-                ref={rightGroupRef}
-                aria-label={STATEMENT_RIGHT}
-                style={{ opacity: 0 }}
-              >
-                <text
-                  fill="var(--text-primary)"
-                  fontSize={16.5}
-                  fontWeight={600}
-                  letterSpacing="0.06em"
-                  className="font-sans uppercase"
-                >
-                  <textPath
-                    ref={rightPath1Ref}
-                    href="#about-right-path-1"
-                    textAnchor="middle"
-                    startOffset="50%"
-                  >
-                    {RIGHT_RIBBON_1}
-                  </textPath>
-                </text>
-                <text
-                  fill="var(--text-primary)"
-                  fontSize={16.5}
-                  fontWeight={600}
-                  letterSpacing="0.06em"
-                  className="font-sans uppercase"
-                >
-                  <textPath
-                    ref={rightPath2Ref}
-                    href="#about-right-path-2"
-                    textAnchor="middle"
-                    startOffset="50%"
-                  >
-                    {RIGHT_RIBBON_2}
-                  </textPath>
-                </text>
-              </g>
-            </g>
-          </svg>
+                {line}
+              </span>
+            ))}
+          </div>
 
           </div>
 
