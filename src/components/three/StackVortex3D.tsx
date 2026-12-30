@@ -72,13 +72,15 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "expo": {
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 15;
-      ctx.beginPath();
-      ctx.moveTo(-54, 48);
-      ctx.quadraticCurveTo(-10, -48, 0, -56);
-      ctx.quadraticCurveTo(10, -48, 54, 48);
-      ctx.stroke();
+      // Official Expo thick rounded inverted-V chevron (viewBox 0 0 24 24)
+      const s = 132 / 24.6;
+      ctx.scale(s, s);
+      ctx.translate(-12, -11.55);
+      const expoPath = new Path2D(
+        "M0 20.43c.24.46.79 1.07 1.38 1.24.6.17 1.72-.16 2.13-.77.41-.61 7.64-11.98 8.05-12.56.41-.58.78-.61 1.19 0 .41.61 7.64 11.95 8.05 12.56.41.61 1.53.94 2.13.77.59-.17 1.14-.78 1.38-1.24.25-.46.19-1.25-.05-1.74-.24-.49-8.89-15.48-9.37-16.19-.48-.71-1.15-1.08-1.89-1.08h-2c-.74 0-1.41.37-1.89 1.08-.48.71-9.13 15.7-9.37 16.19-.24.49-.3 1.28-.05 1.74z"
+      );
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill(expoPath);
       break;
     }
 
@@ -426,29 +428,62 @@ function drawBrandMark(ctx: CanvasRenderingContext2D, id: string) {
     }
 
     case "mysql": {
-      // Blue leaping dolphin silhouette
-      ctx.strokeStyle = "#4479A1";
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.moveTo(-52, 34);
-      ctx.bezierCurveTo(-44, -48, 28, -56, 50, -10);
-      ctx.bezierCurveTo(58, 8, 42, 24, 24, 20);
-      ctx.bezierCurveTo(8, 16, 4, -8, -14, -4);
-      ctx.bezierCurveTo(-28, 0, -30, 28, -52, 34);
-      ctx.stroke();
+      // Deep ocean-blue (#00618A) rounded vertical hexagon badge
+      const MYSQL_BLUE = "#00618A";
+      const hexR = 67;
+      const verts: [number, number][] = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 2;
+        verts.push([Math.cos(a) * hexR, Math.sin(a) * hexR]);
+      }
 
-      // Orange eye & database base arc
-      ctx.fillStyle = "#F29111";
+      ctx.fillStyle = MYSQL_BLUE;
       ctx.beginPath();
-      ctx.arc(28, -14, 6, 0, Math.PI * 2);
+      const firstMidX = (verts[5][0] + verts[0][0]) / 2;
+      const firstMidY = (verts[5][1] + verts[0][1]) / 2;
+      ctx.moveTo(firstMidX, firstMidY);
+      for (let i = 0; i < 6; i++) {
+        const curr = verts[i];
+        const next = verts[(i + 1) % 6];
+        ctx.arcTo(curr[0], curr[1], next[0], next[1], 11);
+      }
+      ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = "#F29111";
-      ctx.lineWidth = 7;
+      // Solid white leaping dolphin silhouette facing upper-left
+      ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
-      ctx.moveTo(-46, 50);
-      ctx.quadraticCurveTo(0, 64, 48, 50);
-      ctx.stroke();
+      // Snout tip -> forehead -> curved back
+      ctx.moveTo(-39, -6);
+      ctx.quadraticCurveTo(-33, -13, -24, -15);
+      ctx.bezierCurveTo(-19, -29, -4, -34, 8, -28);
+      // Dorsal fin sweeping back-right
+      ctx.quadraticCurveTo(16, -34, 21, -37);
+      ctx.quadraticCurveTo(21, -28, 17, -21);
+      // Tail peduncle down to forked flukes
+      ctx.bezierCurveTo(29, -12, 31, 4, 29, 17);
+      // Upper tail fluke
+      ctx.quadraticCurveTo(38, 18, 41, 25);
+      ctx.quadraticCurveTo(32, 24, 26, 22);
+      // Lower tail fluke
+      ctx.quadraticCurveTo(23, 30, 15, 33);
+      ctx.quadraticCurveTo(18, 23, 21, 16);
+      // Inner belly arching forward
+      ctx.bezierCurveTo(21, 4, 15, -6, 2, -6);
+      // Pectoral fin pointing down-left
+      ctx.quadraticCurveTo(-3, 8, -12, 16);
+      ctx.quadraticCurveTo(-10, 4, -7, -3);
+      // Throat back to snout underside
+      ctx.bezierCurveTo(-16, -4, -23, -1, -28, 1);
+      ctx.quadraticCurveTo(-34, 2, -39, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tiny ocean-blue eye dot
+      ctx.fillStyle = MYSQL_BLUE;
+      ctx.beginPath();
+      ctx.arc(-19, -12, 2.7, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
 
