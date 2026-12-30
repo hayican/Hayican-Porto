@@ -1,6 +1,7 @@
 export type SectionId = "hero" | "about" | "work" | "contact";
 export type WorkViewMode = "3d" | "list";
 export type RouteKind = "home" | "project";
+export type ThemeMode = "dark" | "light";
 
 export interface SceneUIState {
   activeSection: SectionId;
@@ -9,6 +10,7 @@ export interface SceneUIState {
   hoveredStackId: string | null;
   aboutVortexActive: boolean;
   activeRoute: RouteKind;
+  theme: ThemeMode;
   reducedMotion: boolean;
   loadProgress: number;
   isLoaded: boolean;
@@ -37,6 +39,7 @@ let uiState: SceneUIState = {
   hoveredStackId: null,
   aboutVortexActive: false,
   activeRoute: "home",
+  theme: "dark",
   reducedMotion: false,
   loadProgress: 0,
   isLoaded: false,
