@@ -72,13 +72,13 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     float clayTone = clamp(key * 0.72 + fill * 0.28, 0.0, 1.0) * ao;
 
-    // Matte white ceramic clay (#C0D0DC creases -> #EEF4F8 mid -> #FFFFFF highlight)
-    vec3 shadow = vec3(0.52, 0.62, 0.71);
-    vec3 mid = vec3(0.78, 0.84, 0.88);
-    vec3 hi = vec3(0.90, 0.92, 0.94);
+    // Matte black / obsidian ceramic clay (#05090D creases -> #111A22 mid -> #243340 highlight)
+    vec3 shadow = vec3(0.0015, 0.0028, 0.0041);
+    vec3 mid = vec3(0.0056, 0.0103, 0.0160);
+    vec3 hi = vec3(0.0176, 0.0331, 0.0513);
     vec3 clayCol = mix(shadow, mid, smoothstep(0.0, 0.58, clayTone));
     clayCol = mix(clayCol, hi, smoothstep(0.52, 1.0, clayTone));
-    clayCol = min(clayCol + vec3(0.05, 0.06, 0.07) * satin, vec3(0.94));
+    clayCol += vec3(0.09, 0.12, 0.15) * satin;
 
     // Vivid neon #CBFF00 Fresnel rim clinging to the sculpted sides
     float rim = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.2);
