@@ -145,7 +145,7 @@ export function LiquidSculpture() {
     const aboutP = THREE.MathUtils.clamp(sceneMotion.aboutProgress, 0, 1);
     const workEnter = THREE.MathUtils.clamp(sceneMotion.workEnter, 0, 1);
     const hardHide =
-      workEnter > 0.72 ||
+      workEnter >= 0.68 ||
       currentUI.activeSection === "contact" ||
       currentUI.activeRoute === "project";
 
@@ -155,14 +155,17 @@ export function LiquidSculpture() {
     }
 
     const inAbout = currentUI.activeSection === "about" || aboutP > 0.001;
-    const diveEased = workEnter * workEnter * (3 - 2 * workEnter);
+    // Stage 2 (workEnter 0.25 -> 0.68): fast snappy camera dive straight through the 3D H
+    const dive = THREE.MathUtils.clamp((workEnter - 0.25) / 0.43, 0, 1);
+    const diveEased = dive * dive * dive;
 
     // Hero -> About: shrink slightly (1.0 -> 0.76) and stay centered for text arcs + stack vortex.
-    // About -> Work: camera dive-through straight through the center gap of the H.
+    // Stage 1 (0.00..0.25): hold calm & centered while stack logos fling outward.
+    // Stage 2 (0.25..0.68): fast camera dive straight THROUGH center gap of the H.
     const baseScale = THREE.MathUtils.lerp(1.0, 0.76, Math.max(heroP, aboutSpin));
     const baseZ = THREE.MathUtils.lerp(0.0, -0.55, Math.max(heroP, aboutSpin));
-    const targetScale = THREE.MathUtils.lerp(baseScale, 2.35, diveEased);
-    const targetZ = THREE.MathUtils.lerp(baseZ, 6.2, diveEased);
+    const targetScale = THREE.MathUtils.lerp(baseScale, 3.2, diveEased);
+    const targetZ = THREE.MathUtils.lerp(baseZ, 7.5, diveEased);
     const targetX = 0;
 
     const floatY = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.7) * 0.07;
@@ -179,7 +182,7 @@ export function LiquidSculpture() {
     const targetRotY = idleSpin + pointerTiltY + THREE.MathUtils.lerp(spinRadians, frontAligned, diveEased);
     const targetRotX = pointerTiltX + Math.sin(aboutSpin * Math.PI) * 0.14 * (1 - diveEased);
 
-    const speed = reduced ? 14 : workEnter > 0 ? 7.5 : 4.2;
+    const speed = reduced ? 14 : dive > 0 ? 10 : 4.2;
     group.visible = true;
     group.position.x = THREE.MathUtils.damp(group.position.x, targetX, speed, dt);
     group.position.y = THREE.MathUtils.damp(group.position.y, targetY, speed, dt);
